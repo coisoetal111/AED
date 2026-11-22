@@ -25,6 +25,10 @@ if ASAN is None:  # tenta compilar uma versão com AddressSanitizer (só para di
             ASAN = out
 TL = 10.0
 PERF_KILL = 15.0   # nos testes de desempenho, corta aos 15 s (já é falha acima de 10 s)
+TL2 = 60.0         # FASE 2 (grupos H-K: Task5/Task6): limite de tempo de 60 s, não 10 s
+PERF_KILL2 = 75.0  # fase 2, desempenho: corta aos 75 s (acima de 60 s já é falha)
+MAX_TASK6_CLUSTERS = 16  # Task6 é factorial: com mais de 16 clusters (15 ligações) não é testável
+                         # (estouro de variáveis), por isso nenhum caso de Task6 passa disto
 
 # ---------------------------------------------------------------- referência
 def reference(cities, edges, pos, quests):
@@ -352,7 +356,12 @@ if not FASE2_ONLY:
 import math, re, itertools
 
 RE_LINK = re.compile(r"(\d+) (\d+) (\d+\.\d\d)")
-EXACT_K = 11          # até k ligações verifica-se o ÓPTIMO da Task6 (DP exacta)
+try:
+    import numpy as _np
+    EXACT_K = 15      # até k ligações verifica-se o ÓPTIMO da Task6 (DP exacta, numpy) = 16 clusters
+except ImportError:
+    _np = None
+    EXACT_K = 11      # sem numpy a DP em Python puro só chega a 11 ligações (pip install numpy)
 OPT_N   = 1500        # até n cidades verifica-se o ÓPTIMO da Task5 (Prim O(n^2) em Python)
 
 def d2(pos, a, b):
@@ -430,7 +439,32 @@ def mst_is_unique(n, root, pos, links):
                 return False
     return True
 
+def _route_opt_numpy(pos, links, s):
+    k = len(links)
+    sc = [links[e][o] for e in range(k) for o in (0, 1)]
+    ec = [links[e][1 - o] for e in range(k) for o in (0, 1)]
+    m = 2 * k
+    D = _np.array([[dd(pos, ec[a], sc[b]) for b in range(m)] for a in range(m)])
+    back = _np.array([dd(pos, ec[a], s) for a in range(m)])
+    dp = _np.full((1 << k, m), _np.inf)
+    for a in range(m):
+        dp[1 << (a // 2), a] = dd(pos, s, sc[a])
+    for mask in range(1, 1 << k):
+        cand = (dp[mask][:, None] + D).min(axis=0)
+        for e in range(k):
+            if (mask >> e) & 1:
+                continue
+            r = dp[mask | (1 << e)]
+            if cand[2 * e] < r[2 * e]: r[2 * e] = cand[2 * e]
+            if cand[2 * e + 1] < r[2 * e + 1]: r[2 * e + 1] = cand[2 * e + 1]
+    return float((dp[(1 << k) - 1] + back).min())
+
 def route_opt(pos, links, s):
+    if _np is not None and len(links) > 6:
+        return _route_opt_numpy(pos, links, s)
+    return _route_opt_py(pos, links, s)
+
+def _route_opt_py(pos, links, s):
     """Extra mínimo da Task6 (Held-Karp sobre ligações orientadas). links=[(a,b)]."""
     k = len(links)
     if k == 0:
@@ -630,9 +664,9 @@ def f2_case(group, name, n, edges, pos, qlines, xmax=None, ymax=None, perf=False
         open(f"{d}/t.map", "w").write(map_text(n, edges))
         open(f"{d}/t.position", "w").write(pos_text(pos, xm, ym))
         a = ["t.quests", "t.map", "t.position"]
-        rc, so, se, el = run(BIN, d, a, timeout=PERF_KILL if perf else TL * 3)
+        rc, so, se, el = run(BIN, d, a, timeout=PERF_KILL2 if perf else TL2 * 1.5)
         if rc is None:
-            results.append((group, name, "LENTO (>10 s)", f"cortado aos {(PERF_KILL if perf else TL*3):.0f} s")); return
+            results.append((group, name, "LENTO (>60 s)", f"cortado aos {(PERF_KILL2 if perf else TL2*1.5):.0f} s")); return
         if rc != 0:
             det = f"sinal {signal.Signals(-rc).name}" if rc < 0 else f"exit {rc}"
             if ASAN:
@@ -647,8 +681,8 @@ def f2_case(group, name, n, edges, pos, qlines, xmax=None, ymax=None, perf=False
             results.append((group, name, "FALHA", "não criou o ficheiro .results")); return
         text = open(rp, newline="").read()
         v, det = f2_verify(text, qlines, n, edges, pos, d, force_tie, perf)
-        if el > TL:
-            results.append((group, name, "LENTO (>10 s)", f"{el:.2f}s " + det)); return
+        if el > TL2:
+            results.append((group, name, "LENTO (>60 s)", f"{el:.2f}s " + det)); return
         results.append((group, name, v if v in ("OK", "INFO") else "FALHA",
                         (f"{el:.2f}s " + det).strip()))
     finally:
@@ -673,7 +707,7 @@ def f2_verify(text, qlines, n, edges, pos, d, force_tie, perf):
         canon = mst_links(n, root, pos)
         unique = (not force_tie) and n <= 80 and mst_is_unique(n, root, pos, canon)
     req = canon
-    if has56 and canon is not None and not unique and any(q.startswith("Task6") for q in qlines):
+    if has56 and (canon is None or not unique) and any(q.startswith("Task6") for q in qlines):
         # empate: usa as ligações que o PRÓPRIO programa escolheu na Task5 (tem de existir uma)
         t5 = None
         for q, b in zip(qlines, blocks):
@@ -681,7 +715,7 @@ def f2_verify(text, qlines, n, edges, pos, d, force_tie, perf):
                 t5 = parse_links(b.split("\n")[1:]); break
         if t5 is None:
             open(f"{d}/u.quests", "w").write("Task5\n")
-            rc, _, _, _ = run(BIN, d, ["u.quests", "t.map", "t.position"])
+            rc, _, _, _ = run(BIN, d, ["u.quests", "t.map", "t.position"], timeout=TL2 * 1.5)
             if rc == 0 and os.path.exists(f"{d}/u.results"):
                 t5 = parse_links(open(f"{d}/u.results").read().strip("\n").split("\n")[1:])
         req = [(a, b) for a, b, _ in t5] if t5 else None
@@ -701,7 +735,7 @@ def f2_verify(text, qlines, n, edges, pos, d, force_tie, perf):
             if v == "INFO" and worst[0] == "OK":
                 worst = (v, f"linha {i}: {det}")
         elif t[0] == "Task6":
-            v, det = check6(b.split("\n"), int(t[1]), n, root, pos, req, n <= OPT_N)
+            v, det = check6(b.split("\n"), int(t[1]), n, root, pos, req, True)
             if v == "FALHA":
                 return "FALHA", f"linha {i} '{q}': {det}"
             if v == "INFO" and worst[0] == "OK":
@@ -717,9 +751,9 @@ def f2_ambig(group, name, quests_txt, n=6, edges=None, pos=None, expect_k=None):
     try:
         open(f"{d}/t.quests", "w", newline="").write(quests_txt)
         open(f"{d}/t.map", "w").write(map_text(n, edges)); open(f"{d}/t.position", "w").write(pos_text(pos, 1000, 1000))
-        rc, so, se, el = run(BIN, d, ["t.quests", "t.map", "t.position"])
+        rc, so, se, el = run(BIN, d, ["t.quests", "t.map", "t.position"], timeout=TL2 * 1.5)
         if rc is None:
-            results.append((group, name, "LENTO (>10 s)", "bloqueou")); return
+            results.append((group, name, "LENTO (>60 s)", "bloqueou")); return
         if rc != 0:
             results.append((group, name, "CRASH/EXIT≠0", f"rc={rc}")); return
         got = open(f"{d}/t.results", newline="").read() if os.path.exists(f"{d}/t.results") else ""
@@ -774,11 +808,13 @@ for i, (nn, cc) in enumerate([(4, 3), (6, 4), (9, 5), (12, 7), (14, 9), (16, 12)
     f2_case(G, f"aleatório exacto: {nn} cidades, {cc} clusters ({cc-1} ligações), 4 partidas", nn, e, p,
             ["Task5"] + [f"Task6 {random.Random(i*7+j).randint(1, nn)}" for j in range(4)], 100000, 100000)
 e, p = gen_unique(24, 14, 99)
-f2_case(G, "13 ligações (óptimo exacto não verificado, só validade+tempo)", 24, e, p, ["Task5", "Task6 1", "Task6 9"], 100000, 100000)
-e, p = gen_unique(30, 20, 98)
-f2_case(G, "19 ligações (só validade+tempo; força bruta rebenta aqui)", 30, e, p, ["Task5", "Task6 5"], 100000, 100000)
-e, p = gen_unique(40, 30, 97)
-f2_case(G, "29 ligações (só validade+tempo)", 40, e, p, ["Task5", "Task6 12"], 100000, 100000)
+f2_case(G, "13 ligações = 14 clusters (óptimo exacto verificado)", 24, e, p, ["Task5", "Task6 1", "Task6 9"], 100000, 100000)
+e, p = gen_unique(30, 15, 98)
+f2_case(G, "14 ligações = 15 clusters (óptimo exacto verificado)", 30, e, p, ["Task5", "Task6 5", "Task6 17"], 100000, 100000)
+e, p = gen_unique(32, 16, 97)
+f2_case(G, "15 ligações = 16 clusters (LIMITE da Task6, óptimo exacto verificado)", 32, e, p, ["Task5", "Task6 12", "Task6 3"], 100000, 100000)
+e, p = gen_unique(16, 16, 96)
+f2_case(G, "16 clusters todos isolados (16 cidades), limite da Task6", 16, e, p, ["Task5", "Task6 1", "Task6 16"], 100000, 100000)
 e, p = gen_unique(10, 6, 55)
 f2_case(G, "Task6 ANTES da Task5 (a ordem das tarefas não pode importar)", 10, e, p, ["Task6 3", "Task5", "Task6 3"], 100000, 100000)
 f2_case(G, "Task6 sem nenhuma Task5 no ficheiro", 10, e, p, ["Task6 3"], 100000, 100000)
@@ -789,7 +825,8 @@ f2_case(G, "cidade de partida fora do mapa: 0, -1, C+1, 21", 10, e, p, ["Task6 0
 f2_case(G, "fora do mapa com 1 só cluster (continua a ser -2)", 4, [(1, 2), (2, 3), (3, 4)], mk_pos(4, 100, 100), ["Task6 0", "Task6 5", "Task6 2"], 100, 100)
 f2_case(G, "1 só cluster: Task6 válida -> 'Task6 0.00' sem passos", 4, [(1, 2), (2, 3), (3, 4)], mk_pos(4, 100, 100), ["Task6 2", "Task5"], 100, 100)
 f2_case(G, "coordenadas até 2·10^9 na Task6", 10, *gen_unique(10, 6, 56, 2_000_000_000, 2_000_000_000), ["Task5", "Task6 3"], 2_000_000_000, 2_000_000_000)
-f2_case(G, "grelha 5×5 isolada, Task5+Task6 (empates)", 25, [], grid, ["Task5", "Task6 1", "Task6 13", "Task6 25"], 5, 5)
+grid4 = {i: (1 + (i - 1) % 4, 1 + (i - 1) // 4) for i in range(1, 17)}
+f2_case(G, "grelha 4×4 isolada = 16 clusters, Task5+Task6 (empates)", 16, [], grid4, ["Task5", "Task6 1", "Task6 6", "Task6 16"], 4, 4)
 f2_case(G, "6 cidades na mesma coordenada, Task6 (todas as distâncias 0)", 6, [], {i: (7, 7) for i in range(1, 7)}, ["Task5", "Task6 3"], 10, 10)
 f2_case(G, "s numa posição interior de um cluster grande (não é extremo de ligação)", 12,
         [(i, i + 1) for i in range(1, 9)] + [(10, 11)], {1: (10, 10), 2: (20, 10), 3: (30, 10), 4: (40, 10), 5: (50, 10), 6: (60, 10), 7: (70, 10), 8: (80, 10), 9: (90, 10), 10: (50, 90), 11: (60, 90), 12: (95, 50)},
@@ -820,7 +857,7 @@ f2_case(G, "200 linhas alternando Task5/Task6/Task3 (estado preservado, sem fuga
         [("Task5", "Task6 7", "Task3 4", "Task4 9")[i % 4] for i in range(200)], 100000, 100000)
 
 # ================================================================== desempenho
-G = "K. desempenho Task5/Task6 (limite 10 s)"
+G = "K. desempenho Task5/Task6 (limite 60 s - fase 2)"
 def perf2(name, n, c, qlines, verify_small=False, seed=1, singletons=False):
     if SKIP_PERF:
         return
@@ -840,12 +877,13 @@ perf2("Task5 | 20.000 cidades isoladas", 20000, 20000, ["Task5"], singletons=Tru
 perf2("Task5 | 50.000 cidades isoladas", 50000, 50000, ["Task5"], singletons=True)
 perf2("Task5 | 100.000 cidades isoladas (exige MST geométrica ~O(n log n))", 100000, 100000, ["Task5"], singletons=True)
 perf2("Task5 | 300.000 cidades num só cluster (não pode fazer trabalho a mais)", 300000, 1, ["Task5"])
-perf2("Task5+Task6 | 100.000 cidades, 2.000 clusters", 100000, 2000, ["Task5", "Task6 1"])
-perf2("Task5+Task6 | 200.000 cidades, 20.000 clusters", 200000, 20000, ["Task5", "Task6 1"])
-perf2("Task6 | 30 clusters (29 ligações)", 3000, 30, ["Task5", "Task6 1"])
-perf2("Task6 | 200 clusters (199 ligações)", 20000, 200, ["Task5", "Task6 1"])
-perf2("Task6 | 1.000 clusters (999 ligações)", 20000, 1000, ["Task5", "Task6 1"])
-perf2("Task6 x200 | 200 clusters, 200 pedidos Task6", 20000, 200, ["Task5"] + [f"Task6 {i}" for i in range(1, 201)])
+perf2("Task5 | 100.000 cidades, 2.000 clusters", 100000, 2000, ["Task5"])
+perf2("Task5 | 200.000 cidades, 20.000 clusters", 200000, 20000, ["Task5"])
+perf2("Task6 | 100.000 cidades em 8 clusters (7 ligações)", 100000, 8, ["Task5", "Task6 1"])
+perf2("Task6 | 100.000 cidades em 12 clusters (11 ligações)", 100000, 12, ["Task5", "Task6 1"])
+perf2("Task6 | 100.000 cidades em 14 clusters (13 ligações)", 100000, 14, ["Task5", "Task6 1"])
+perf2("Task6 | 100.000 cidades em 16 clusters (15 ligações = LIMITE)", 100000, 16, ["Task5", "Task6 1"])
+perf2("Task6 x10 | 12 clusters, 10 pedidos Task6 em cidades diferentes", 20000, 12, ["Task5"] + [f"Task6 {i * 7}" for i in range(1, 11)])
 perf2("Task5 x500 | 2.000 clusters, 500 pedidos Task5", 20000, 2000, ["Task5"] * 500)
 
 # ---------------------------------------------------------------- relatório

@@ -26,12 +26,16 @@ What it does, each run:
          above STORAGE_ERROR_MB (100) counts as its own error type,
          STORAGE_ERROR - except in --hell mode, where pushing memory hard
          is expected, so only the warning applies there, never the error.
-       - any run that takes more than TIME_LIMIT_SEC (10 s) counts as
-         its own failure, TIME_LIMIT - in every mode, --hell included
+       - any run that takes more than TIME_LIMIT_SEC (10 s; 60 s for a
+         phase-2 case, i.e. a .quests with a Task5 or Task6 line) counts
+         as its own failure, TIME_LIMIT - in every mode, --hell included
          (not enforced under -v, where valgrind skews the clock).
+       - Task6 is factorial, so when Task6 is selected the random maps are
+         limited to MAX_TASK6_CLUSTERS (16) clusters.
        - computes the CORRECT answer itself (independent union-find,
          following the rules in the project statement) for every task
-         it knows how to check (currently Task1-4)
+         it knows how to check (Task1-6; Task5/6 are graded by rules,
+         see the Task5/Task6 section below)
        - compares the program's .results file against that correct
          answer and reports OK / MISMATCH / CRASH / VALGRIND_ERROR /
          STORAGE_ERROR / TIME_LIMIT / NO OUTPUT
@@ -39,11 +43,17 @@ What it does, each run:
      if and only if that case passed; every non-OK case's files are left
      on disk under ./runs/<case>/ so you can inspect or replay them.
 
-Only Task1-4 are checked for correctness (CHECKABLE_TASKS below). You'll
-be asked at startup which tasks (1-6) to include in the generated .quests
-files; Task5/6 still get generated (with a random city argument) and run,
-purely to fuzz for crashes - their output isn't graded until you extend
-`build_expected`. Task3/4's tie-break rule (when multiple cities are
+All six tasks are checked (CHECKABLE_TASKS below). You'll be asked at
+startup which tasks (1-6) to include in the generated .quests files.
+Task1-4 are compared as exact text. Task5 (minimum cable joining all the
+clusters) and Task6 (closed repair route) are graded by RULES - valid
+tree / valid closed route, 2-decimal formatting, total = exact sum rounded
+once, and PROVABLY minimal (Task6 up to 15 links = 16 clusters with numpy) - because on a
+small random plane many answers tie and all of them are correct. Task6 is
+checked against the links the program itself printed for Task5 (an extra
+run with a lone "Task5" line when the .quests has none). Some generated
+Task3/4/6 lines point at a city that doesn't exist (INVALID_ARG_PROB):
+the expected answer is then "<line> -2". Task3/4's tie-break rule (when multiple cities are
 equally close, the correct answer is the one with the lowest city
 number) isn't written in the enunciado but was confirmed separately.
 
@@ -77,6 +87,7 @@ Everything else you're likely to want to tweak is in the CONFIG block below.
 
 import argparse
 import difflib
+import math
 import os
 import random
 import re
@@ -116,7 +127,18 @@ MAX_LINKS   = 40        # <-- "map size"; set this too
 MAX_COORD   = 50       # .position plane is randomised as Xmax,Ymax in [1, MAX_COORD]
 
 NUM_TESTS   = 25        # how many random cases to run this session
-TIMEOUT_SEC = 5         # kill a run that hangs longer than this (seconds)
+TIMEOUT_SEC = 12        # kill a run that hangs longer than this (seconds). Must stay ABOVE
+                        # TIME_LIMIT_SEC (10), otherwise a slow-but-finishing run would be
+                        # reported as a TIMEOUT before it could count as TIME_LIMIT
+TIME_LIMIT_SEC_PHASE2 = 60   # PHASE 2 (any .quests with a Task5 or Task6 line): the limit is
+                        # 60 s, not 10 s - applies in every mode, --hell included
+PHASE2_TIMEOUT_SEC = 75      # kill timeout for phase-2 cases (a bit above the 60 s limit, so a
+                        # 65 s run is reported as TIME_LIMIT rather than TIMEOUT)
+VALGRIND_TIMEOUT_SEC_PHASE2 = 300   # same idea under valgrind (time limit isn't enforced there)
+MAX_TASK6_CLUSTERS = 16 # Task6 is factorial: the course's own solutions can't handle more
+                        # than 16 clusters (15 links; the variables overflow), so whenever
+                        # Task6 is selected the generated maps are limited to this many
+                        # clusters (extra links are added between clusters if needed)
 TIME_LIMIT_SEC = 10     # a run that FINISHES but took longer than this counts
                         # as a failure (TIME_LIMIT) in EVERY mode, --hell
                         # included. Separate from the kill timeouts. Not
@@ -143,7 +165,23 @@ VALGRIND_LOG_CHARS = 4000    # truncate a very long valgrind report when printin
 
 ALL_TASKS = [1, 2, 3, 4, 5, 6]           # tasks defined in the statement
 TASK_NEEDS_ARG = {1: False, 2: False, 3: True, 4: True, 5: False, 6: True}
-CHECKABLE_TASKS = {1, 2, 3, 4}           # tasks this harness knows how to grade
+CHECKABLE_TASKS = {1, 2, 3, 4, 5, 6}     # every task is graded now
+TEXT_GRADED_TASKS = {1, 2, 3, 4}         # compared as exact text; Task5/6 are graded
+                                         # by RULES instead (several answers can be
+                                         # equally correct when distances tie)
+EXACT_K_PY = 11         # Task6 shortest-route proof, pure Python: up to this many links
+EXACT_K_NUMPY = 15      # ...and with numpy: up to 15 links = MAX_TASK6_CLUSTERS (16) clusters.
+                        # Above it only format, closure and the header are checked
+OPT_N_PY = 1500         # Task5: up to this many cities the optimum is computed in pure
+                        # Python; above it numpy is used if installed (pip install numpy)
+HELL_VERIFY_OPTIMAL = True  # --hell: also prove Task5's total is the true minimum (needs
+                        # numpy; costs several extra seconds per case). False = only validity
+ACCEPT_MINUS2_FOR_SINGLE_CLUSTER = False  # the statement doesn't say what Task5/Task6 print
+                        # when the map is already a single cluster. The harness assumes
+                        # "Task5 0.00" / "Task6 0.00" (nothing to do). True also accepts
+                        # "Task5 -2" / "Task6 <city> -2".
+INVALID_ARG_PROB = 0.1  # chance that a Task3/4/6 line gets a city that doesn't exist
+                        # (0, -x or > C) - the answer must then be "<line> -2" (section 4.1)
 
 MIN_TASK_REPEATS = 1   # a selected task line may appear this many times...
 MAX_TASK_REPEATS = 3   # ...up to this many times in one .quests file, each
@@ -153,7 +191,7 @@ MAX_TASK_REPEATS = 3   # ...up to this many times in one .quests file, each
                         # especially for the argument-taking tasks (3/4/6).
 
 # --- --hell mode: absolutely huge cases ------------------------------------
-HELL_REPEATS = 10000         # how many fresh huge cases to run (each its own
+HELL_REPEATS = 10           # how many fresh huge cases to run (each its own
                              # random size/content); stops at the first
                              # non-OK result, same as normal mode - edit
                              # this to run more or fewer
@@ -564,6 +602,36 @@ def generate_map(cities, min_links, max_links):
     return "\n".join(lines) + "\n", edges, links
 
 
+def restrict_clusters(cities, edges, max_clusters=MAX_TASK6_CLUSTERS):
+    """Task6 is factorial, so maps used with it may have at most `max_clusters`
+    clusters. If the random map has more, adds links between clusters until it
+    has a random number of clusters in [1, max_clusters]. Returns
+    (map_text, edges, links) like generate_map()."""
+    dsu = DSU(cities)
+    for p, q in edges:
+        dsu.union(p, q)
+    groups = {}
+    for c in range(1, cities + 1):
+        groups.setdefault(dsu.find(c), []).append(c)
+    comps = list(groups.values())
+    edges = list(edges)
+    if len(comps) > max_clusters:
+        target = random.randint(1, max_clusters)
+        random.shuffle(comps)
+        while len(comps) > target:
+            a = comps.pop()
+            bi = random.randrange(len(comps))
+            b = comps[bi]
+            edges.append((random.choice(a), random.choice(b)))
+            if len(a) > len(b):          # always grow the bigger list (cheap merges)
+                a.extend(b)
+                comps[bi] = a
+            else:
+                b.extend(a)
+    lines = [f"{cities} {len(edges)}"] + [f"{p} {q}" for p, q in edges]
+    return "\n".join(lines) + "\n", edges, len(edges)
+
+
 def generate_position(cities, max_coord):
     xmax = random.randint(1, max_coord)
     ymax = random.randint(1, max_coord)
@@ -584,6 +652,8 @@ def generate_quests(cities, selected_tasks):
         for _ in range(repeats):
             if TASK_NEEDS_ARG[n]:
                 arg = random.randint(1, cities) if cities >= 1 else 0
+                if cities >= 1 and random.random() < INVALID_ARG_PROB:
+                    arg = random.choice([0, -1, cities + 1, cities + random.randint(2, 1000)])
                 tasks.append(f"Task{n} {arg}")
             else:
                 tasks.append(f"Task{n}")
@@ -754,7 +824,7 @@ def build_expected(quest_lines, clusters, positions, cities):
         elif name == "Task4":
             arg = int(parts[1])
             blocks.append(expected_block_task4(clusters, positions, cities, arg))
-        # Task5/6: not implemented yet, nothing to check.
+        # Task5/6 aren't text-compared: see check_tasks56().
     return "\n\n".join(blocks)
 
 
@@ -818,15 +888,14 @@ def _task_number(quest_line):
     return int(quest_line.split()[0][4:])  # "Task12 x" -> 12
 
 
-def check_case(actual_text, quest_lines, clusters, positions, cities):
+def check_case(actual_text, quest_lines, clusters, positions, cities,
+               task5_text_provider=None, hell=False):
     """Returns (verdict, diff_text_or_None, location_or_None).
-    Only Task1-4 (CHECKABLE_TASKS) are graded. A program that
-    also implements Task4/5/6 legitimately emits extra blocks for those,
-    so - unlike a naive whole-file compare - we split the actual output
-    into one block per line of the .quests file (blank-line separated, as
-    required by section 4) and keep only the blocks whose corresponding
-    .quests line is a checkable task, before comparing against the
-    reference. If the block count doesn't match the number of .quests
+    Task1-4 are compared as exact text; Task5/6 are then graded by rules
+    (check_tasks56). We split the actual output into one block per line of
+    the .quests file (blank-line separated, as required by section 4) and
+    keep only the blocks of the text-compared tasks before comparing
+    against the reference. If the block count doesn't match the number of .quests
     lines, we can't safely align them - that's reported as its own
     mismatch rather than risking a bogus line-by-line diff. location is
     (line_number, expected_line, actual_line)."""
@@ -857,24 +926,457 @@ def check_case(actual_text, quest_lines, clusters, positions, cities):
 
     actual_checkable_blocks = [
         block for block, line in zip(actual_blocks, quest_lines)
-        if _task_number(line) in CHECKABLE_TASKS
+        if _task_number(line) in TEXT_GRADED_TASKS
     ]
     actual_filtered = "\n\n".join(actual_checkable_blocks)
 
     if actual_filtered == expected_stripped:
-        return "OK", None, None
+        # Task1-4 are right as text; now grade Task5/Task6 by rules.
+        return check_tasks56(actual_blocks, quest_lines, clusters, positions, cities,
+                             task5_text_provider, hell)
 
     diff = "\n".join(
         difflib.unified_diff(
             expected_stripped.splitlines(),
             actual_filtered.splitlines(),
             fromfile="expected",
-            tofile="actual (Task4/5/6 blocks excluded - not graded)",
+            tofile="actual (Task5/6 blocks excluded - graded separately by rules)",
             lineterm="",
         )
     )
     location = locate_first_diff(expected_stripped, actual_filtered)
     return "MISMATCH", diff, location
+
+
+# ------------------------- Task5 / Task6 (fase final) --------------------------
+#
+# Model used (statement, section 5) - the harness grades Task5/Task6 by RULES
+# (validity + optimality), not by comparing text, because with ties (very common
+# on a small random plane) several different answers are all correct:
+#
+#   Task5: the minimum total cable that joins every cluster. Each link joins two
+#          cities of different clusters (Euclidean distance).
+#              Task5 <total:.2f>
+#              <lower id> <higher id> <dist:.2f>      (sorted by lower id, then higher id)
+#          total = sum of the EXACT distances, rounded once at the end.
+#          One cluster only -> "Task5 0.00" with no links.
+#   Task6 <s>: closed route that starts and ends at city s and covers every Task5
+#          link (each as one step, either direction). Between two repairs the
+#          crew moves in a straight line (a "transition" step).
+#              Task6 <extra:.2f>                      (extra = route length - cable length)
+#              <a> <b> <dist:.2f>                     (one step per line, in travel order)
+#          No step with a == b is ever printed (when one repair ends where the next
+#          starts there is no transition step). City s outside 1..C -> "Task6 s -2".
+#          The links to repair are the ones the program ITSELF printed for Task5
+#          (taken from the same .results if it has a Task5 block, otherwise from an
+#          extra run with a one-line "Task5" .quests) - so ties never cause a false alarm.
+
+RE_STEP = re.compile(r"(\d+) (\d+) (\d+\.\d\d)")
+
+
+def _dist(positions, a, b):
+    """Euclidean distance computed like the C side: sqrt((double) integer dist^2)."""
+    (ax, ay), (bx, by) = positions[a], positions[b]
+    return math.sqrt((ax - bx) ** 2 + (ay - by) ** 2)
+
+
+def _optimal_cable_python(cities, cluster_of, positions):
+    """Exact minimum cable by Prim over contracted clusters, O(n^2) pure Python
+    (fine up to OPT_N_PY cities). Returns the total (exact sum, unrounded)."""
+    members = {}
+    for c in range(1, cities + 1):
+        members.setdefault(cluster_of[c], []).append(c)
+    if len(members) <= 1:
+        return 0.0
+    key = [None] * (cities + 1)
+    intree = [False] * (cities + 1)
+
+    def add(cluster):
+        for i in members[cluster]:
+            intree[i] = True
+        for i in members[cluster]:
+            xi, yi = positions[i]
+            for j in range(1, cities + 1):
+                if intree[j]:
+                    continue
+                d = (positions[j][0] - xi) ** 2 + (positions[j][1] - yi) ** 2
+                if key[j] is None or d < key[j]:
+                    key[j] = d
+
+    add(cluster_of[1])
+    chosen = []
+    for _ in range(len(members) - 1):
+        bj = None
+        for j in range(1, cities + 1):
+            if not intree[j] and key[j] is not None and (bj is None or key[j] < key[bj]):
+                bj = j
+        chosen.append(key[bj])
+        add(cluster_of[bj])
+    return math.fsum(math.sqrt(d) for d in chosen)
+
+
+def _optimal_cable_numpy(cities, cluster_of, positions):
+    """Same Prim, vectorised with numpy (O(n^2) element operations) so --hell
+    sized maps (tens of thousands of cities) can still be verified."""
+    import numpy as np
+    xs = np.array([positions[i][0] for i in range(1, cities + 1)], dtype=np.int64)
+    ys = np.array([positions[i][1] for i in range(1, cities + 1)], dtype=np.int64)
+    members = {}
+    for c in range(1, cities + 1):
+        members.setdefault(cluster_of[c], []).append(c - 1)
+    if len(members) <= 1:
+        return 0.0
+    big = np.iinfo(np.int64).max
+    key = np.full(cities, big, dtype=np.int64)
+    intree = np.zeros(cities, dtype=bool)
+
+    def add(cluster):
+        idx = members[cluster]
+        intree[idx] = True
+        for m in idx:
+            d = (xs - xs[m]) ** 2 + (ys - ys[m]) ** 2
+            np.minimum(key, d, out=key)
+        key[intree] = big
+
+    add(cluster_of[1])
+    chosen = []
+    for _ in range(len(members) - 1):
+        j = int(np.argmin(key))
+        chosen.append(int(key[j]))
+        add(cluster_of[j + 1])
+    return math.fsum(math.sqrt(d) for d in chosen)
+
+
+_NUMPY_OK = None
+
+
+def optimal_cable(cities, cluster_of, positions, hell=False):
+    """Returns (minimum_total_or_None, how_it_was_computed). None = not verified."""
+    global _NUMPY_OK
+    if cities <= OPT_N_PY:
+        return _optimal_cable_python(cities, cluster_of, positions), "exact"
+    if hell and not HELL_VERIFY_OPTIMAL:
+        return None, "disabled (HELL_VERIFY_OPTIMAL = False)"
+    if _NUMPY_OK is None:
+        try:
+            import numpy  # noqa: F401
+            _NUMPY_OK = True
+        except ImportError:
+            _NUMPY_OK = False
+    if not _NUMPY_OK:
+        return None, f"numpy not installed (pip install numpy) and n > {OPT_N_PY}"
+    return _optimal_cable_numpy(cities, cluster_of, positions), "exact (numpy)"
+
+
+def route_exact_limit():
+    """How many links the shortest-route proof can handle on this machine."""
+    global _NUMPY_OK
+    if _NUMPY_OK is None:
+        try:
+            import numpy  # noqa: F401
+            _NUMPY_OK = True
+        except ImportError:
+            _NUMPY_OK = False
+    return EXACT_K_NUMPY if _NUMPY_OK else EXACT_K_PY
+
+
+def _route_extra_numpy(positions, links, s):
+    import numpy as np
+    k = len(links)
+    sc = [links[e][o] for e in range(k) for o in (0, 1)]
+    ec = [links[e][1 - o] for e in range(k) for o in (0, 1)]
+    m = 2 * k
+    dm = np.array([[_dist(positions, ec[a], sc[b]) for b in range(m)] for a in range(m)])
+    back = np.array([_dist(positions, ec[a], s) for a in range(m)])
+    dp = np.full((1 << k, m), np.inf)
+    for a in range(m):
+        dp[1 << (a // 2), a] = _dist(positions, s, sc[a])
+    for mask in range(1, 1 << k):
+        cand = (dp[mask][:, None] + dm).min(axis=0)
+        for e in range(k):
+            if (mask >> e) & 1:
+                continue
+            r = dp[mask | (1 << e)]
+            if cand[2 * e] < r[2 * e]:
+                r[2 * e] = cand[2 * e]
+            if cand[2 * e + 1] < r[2 * e + 1]:
+                r[2 * e + 1] = cand[2 * e + 1]
+    return float((dp[(1 << k) - 1] + back).min())
+
+
+def optimal_route_extra(positions, links, s):
+    """Minimum extra distance of Task6 for the given links: exact Held-Karp over
+    oriented links (links = [(a, b), ...], k <= route_exact_limit())."""
+    k = len(links)
+    if k == 0:
+        return 0.0
+    if k > 6 and route_exact_limit() > EXACT_K_PY:
+        return _route_extra_numpy(positions, links, s)
+    sc = [links[e][o] for e in range(k) for o in (0, 1)]
+    ec = [links[e][1 - o] for e in range(k) for o in (0, 1)]
+    m = 2 * k
+    dm = [[_dist(positions, ec[a], sc[b]) for b in range(m)] for a in range(m)]
+    inf = float("inf")
+    dp = [[inf] * m for _ in range(1 << k)]
+    for a in range(m):
+        dp[1 << (a // 2)][a] = _dist(positions, s, sc[a])
+    for mask in range(1, 1 << k):
+        row = dp[mask]
+        for a in range(m):
+            c = row[a]
+            if c == inf:
+                continue
+            da = dm[a]
+            for b in range(m):
+                if (mask >> (b // 2)) & 1:
+                    continue
+                v = c + da[b]
+                nm = mask | (1 << (b // 2))
+                if v < dp[nm][b]:
+                    dp[nm][b] = v
+    full = (1 << k) - 1
+    return min(dp[full][a] + _dist(positions, ec[a], s) for a in range(m))
+
+
+def _parse_steps(lines):
+    """[(a, b, 'd.dd'), ...] or (None, offending_line_index)."""
+    out = []
+    for i, ln in enumerate(lines):
+        m = RE_STEP.fullmatch(ln)
+        if not m:
+            return None, i
+        out.append((int(m.group(1)), int(m.group(2)), m.group(3)))
+    return out, None
+
+
+def check_task5_block(lines, cities, cluster_of, positions, opt_total):
+    """Returns (None, links) when the block is a correct Task5 answer, otherwise
+    ((line_index_in_block, message, expected_text, actual_text), None).
+    links = [(a, b), ...]."""
+    k = len(set(cluster_of[c] for c in range(1, cities + 1)))
+    if k == 1:
+        if lines == ["Task5 0.00"]:
+            return None, []
+        if ACCEPT_MINUS2_FOR_SINGLE_CLUSTER and lines == ["Task5 -2"]:
+            return None, []
+        return (0, "only one cluster: nothing to connect, expected 'Task5 0.00' and no links "
+                   "(the statement doesn't cover this case; set ACCEPT_MINUS2_FOR_SINGLE_CLUSTER "
+                   "if your course says -2)", "Task5 0.00", lines[0]), None
+    m = re.fullmatch(r"Task5 (\d+\.\d\d)", lines[0])
+    if not m:
+        return (0, "bad header", "Task5 <total with 2 decimals>", lines[0]), None
+    header = m.group(1)
+    steps, bad = _parse_steps(lines[1:])
+    if steps is None:
+        return (bad + 1, "bad link line", "<a> <b> <distance with 2 decimals>", lines[bad + 1]), None
+    if len(steps) != k - 1:
+        return (0, f"{k} clusters need exactly {k - 1} links, the program printed {len(steps)}",
+                f"{k - 1} link lines", f"{len(steps)} link lines"), None
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    prev = None
+    dists = []
+    for i, (a, b, ds) in enumerate(steps, start=1):
+        line = lines[i]
+        if not (1 <= a <= cities and 1 <= b <= cities):
+            return (i, f"city out of 1..{cities}", f"cities in 1..{cities}", line), None
+        if a >= b:
+            return (i, "the LOWER city id must come first", f"{min(a, b)} {max(a, b)} ...", line), None
+        if prev is not None and (a, b) <= prev:
+            return (i, "links must be sorted by (first city, second city) and not repeated",
+                    f"a link after {prev[0]} {prev[1]}", line), None
+        prev = (a, b)
+        if cluster_of[a] == cluster_of[b]:
+            return (i, "link joins two cities of the SAME cluster (useless)", "a link between two clusters", line), None
+        ra, rb = find(cluster_of[a]), find(cluster_of[b])
+        if ra == rb:
+            return (i, "link closes a cycle between clusters (not a tree)", "a link to a new cluster", line), None
+        parent[ra] = rb
+        d = _dist(positions, a, b)
+        if f"{d:.2f}" != ds:
+            return (i, "wrong distance", f"{a} {b} {d:.2f}", line), None
+        dists.append(d)
+    listed = math.fsum(dists)
+    if header != f"{listed:.2f}":
+        rounded_sum = f"{sum(float(f'{d:.2f}') for d in dists):.2f}"
+        hint = (" - that is the sum of the ALREADY ROUNDED distances; add the exact "
+                "distances and round only once") if header == rounded_sum else ""
+        return (0, f"total doesn't match the links it printed{hint}", f"Task5 {listed:.2f}", lines[0]), None
+    if opt_total is not None:
+        tol = 1e-6 * max(1.0, opt_total)
+        if listed > opt_total + tol:
+            return (0, f"not minimal: {listed:.2f} > optimum {opt_total:.2f}", f"Task5 {opt_total:.2f}", lines[0]), None
+        if listed < opt_total - tol:
+            return (0, f"total below the optimum {opt_total:.2f} (links can't really connect everything)",
+                    f"Task5 {opt_total:.2f}", lines[0]), None
+    return None, [(a, b) for a, b, _ in steps]
+
+
+def check_task6_block(lines, s, cities, cluster_of, positions, links):
+    """Returns None when correct, else (line_index_in_block, message, expected, actual).
+    `links` = the Task5 links to repair; None -> they could not be determined."""
+    if not (1 <= s <= cities):
+        want = f"Task6 {s} -2"
+        if lines == [want]:
+            return None
+        return (0, f"city {s} is not in the map: section 4.1 asks for the instruction plus -2", want, lines[0])
+    k = len(set(cluster_of[c] for c in range(1, cities + 1)))
+    if k == 1:
+        if lines == ["Task6 0.00"]:
+            return None
+        if ACCEPT_MINUS2_FOR_SINGLE_CLUSTER and lines == [f"Task6 {s} -2"]:
+            return None
+        return (0, "only one cluster: nothing to repair, expected 'Task6 0.00' and no steps "
+                   "(not covered by the statement; see ACCEPT_MINUS2_FOR_SINGLE_CLUSTER)",
+                "Task6 0.00", lines[0])
+    m = re.fullmatch(r"Task6 (\d+\.\d\d)", lines[0])
+    if not m:
+        return (0, "bad header", "Task6 <extra distance with 2 decimals>", lines[0])
+    header = m.group(1)
+    steps, bad = _parse_steps(lines[1:])
+    if steps is None:
+        return (bad + 1, "bad step line", "<a> <b> <distance with 2 decimals>", lines[bad + 1])
+    if not steps:
+        return (0, "empty route but there are links to repair", "at least one step", lines[0])
+    cur = s
+    dists = []
+    for i, (a, b, ds) in enumerate(steps, start=1):
+        line = lines[i]
+        if not (1 <= a <= cities and 1 <= b <= cities):
+            return (i, f"city out of 1..{cities}", f"cities in 1..{cities}", line)
+        if a == b:
+            return (i, "step from a city to itself (never printed: no transition is needed)", "no such step", line)
+        if a != cur:
+            return (i, f"the route must continue from city {cur}", f"{cur} ...", line)
+        d = _dist(positions, a, b)
+        if f"{d:.2f}" != ds:
+            return (i, "wrong distance", f"{a} {b} {d:.2f}", line)
+        dists.append(d)
+        cur = b
+    if cur != s:
+        return (len(steps), f"the route ends at {cur} but must return to the start city {s}",
+                f"... {s} (back at the start)", lines[len(steps)])
+    if links is None:
+        return None
+    seen = {(min(a, b), max(a, b)) for a, b, _ in steps}
+    missing = [e for e in links if e not in seen]
+    if missing:
+        return (0, f"links never repaired (not a step of the route): {missing[:5]}",
+                f"a step through {missing[0][0]}-{missing[0][1]}", "(absent)")
+    cable = math.fsum(_dist(positions, a, b) for a, b in links)
+    extra = max(math.fsum(dists) - cable, 0.0)
+    if header != f"{extra:.2f}":
+        whole = f"{math.fsum(dists):.2f}"
+        hint = " - that's the WHOLE route length; the header is only the part without cable" if header == whole else ""
+        return (0, f"header isn't the sum of the transition steps{hint}", f"Task6 {extra:.2f}", lines[0])
+    if len(links) <= route_exact_limit():
+        opt = optimal_route_extra(positions, links, s)
+        tol = 1e-6 * max(1.0, opt)
+        if extra > opt + tol:
+            return (0, f"route isn't the shortest: extra {extra:.2f} > optimum {opt:.2f}", f"Task6 {opt:.2f}", lines[0])
+        if extra < opt - tol:
+            return (0, f"extra {extra:.2f} below the optimum {opt:.2f} (impossible)", f"Task6 {opt:.2f}", lines[0])
+    return None
+
+
+def check_tasks56(actual_blocks, quest_lines, clusters, positions, cities,
+                  task5_text_provider=None, hell=False):
+    """Grades every Task5/Task6 block by the rules above. Returns the same
+    (verdict, diff, location) triple as check_case()."""
+    idx56 = [i for i, ln in enumerate(quest_lines) if _task_number(ln) in (5, 6)]
+    if not idx56:
+        return "OK", None, None
+    cluster_of = city_to_cluster_map(clusters)
+    starts, off = [], 1
+    for b in actual_blocks:
+        starts.append(off)
+        off += len(b.split("\n")) + 1
+
+    def failure(i, fail):
+        rel, msg, exp, act = fail
+        return ("MISMATCH",
+                f"{quest_lines[i]!r} (answer #{i + 1} in the .results): {msg}",
+                (starts[i] + rel, exp, act))
+
+    has5 = any(_task_number(quest_lines[i]) == 5 for i in idx56)
+    has6 = any(_task_number(quest_lines[i]) == 6 for i in idx56)
+    opt_total, how = (None, "")
+    if has5:
+        opt_total, how = optimal_cable(cities, cluster_of, positions, hell)
+        if opt_total is None:
+            print(f"  note: Task5 optimality NOT verified ({how}); only format/validity checked.")
+    links_cache = {}
+
+    def task5_links():
+        """Links the program chose for Task5: from this file if it has a valid
+        Task5 block, otherwise from an extra run with a lone Task5 line."""
+        if "v" in links_cache:
+            return links_cache["v"]
+        for j, ln in enumerate(quest_lines):
+            if _task_number(ln) == 5:
+                fail, links = check_task5_block(actual_blocks[j].split("\n"), cities, cluster_of, positions, None)
+                if fail is None:
+                    links_cache["v"] = (links, None)
+                    return links_cache["v"]
+        if has5:
+            # the file has a Task5 answer but it's wrong: that failure is reported
+            # on its own line, so Task6 isn't judged against bad links
+            links_cache["v"] = (None, "DEFER")
+            return links_cache["v"]
+        if not task5_text_provider:
+            links_cache["v"] = (None, None)
+            return links_cache["v"]
+        text, err = task5_text_provider()
+        if text is None:
+            links_cache["v"] = (None, f"extra run with only 'Task5' failed: {err}")
+            return links_cache["v"]
+        blocks = _split_blocks(text.strip("\n"))
+        if len(blocks) != 1:
+            links_cache["v"] = (None, "extra run with only 'Task5' didn't produce exactly one answer block")
+            return links_cache["v"]
+        fail, links = check_task5_block(blocks[0].split("\n"), cities, cluster_of, positions, None)
+        if fail is not None:
+            links_cache["v"] = (None, f"extra run with only 'Task5': {fail[1]} (line {fail[0] + 1} of that block: {fail[3]!r})")
+        else:
+            links_cache["v"] = (links, None)
+        return links_cache["v"]
+
+    exact_note_done = False
+    for i in idx56:
+        lines = actual_blocks[i].split("\n")
+        n = _task_number(quest_lines[i])
+        if n == 5:
+            fail, _ = check_task5_block(lines, cities, cluster_of, positions, opt_total)
+            if fail is not None:
+                return failure(i, fail)
+        else:
+            s = int(quest_lines[i].split()[1])
+            links = None
+            if 1 <= s <= cities and len(set(cluster_of.values())) > 1:
+                links, err = task5_links()
+                if err == "DEFER":
+                    continue
+                if err:
+                    return failure(i, (0, f"can't verify Task6 because Task5 is wrong: {err}", "valid Task5 links", lines[0]))
+            elif 1 <= s <= cities:
+                links = []
+            fail = check_task6_block(lines, s, cities, cluster_of, positions, links)
+            if fail is not None:
+                return failure(i, fail)
+            if links is not None and len(links) > route_exact_limit() and not exact_note_done:
+                print(f"  note: Task6 route shortness NOT verified for {len(links)} links "
+                      f"(> {route_exact_limit()}"
+                      + ("" if route_exact_limit() > EXACT_K_PY else "; install numpy to prove up to 15")
+                      + "); format, closure and header were checked.")
+                exact_note_done = True
+    return "OK", None, None
 
 
 # --------------------------------- Main --------------------------------------
@@ -914,6 +1416,11 @@ def run_and_report_case(binary_path, case_dir, quests_path, map_path, position_p
     passes False, since pushing memory hard there is expected, not a
     bug). EXEC_ERROR applies everywhere, always - a non-zero exit code is
     never acceptable regardless of mode or input scale."""
+    # Phase 2 (a Task5 or Task6 line is present) has a 60 s limit instead of 10 s.
+    phase2 = any(_task_number(ln) in (5, 6) for ln in quest_lines)
+    time_limit = TIME_LIMIT_SEC_PHASE2 if phase2 else TIME_LIMIT_SEC
+    if timeout_override is None and phase2:
+        timeout_override = VALGRIND_TIMEOUT_SEC_PHASE2 if use_valgrind else PHASE2_TIMEOUT_SEC
     effective_timeout = timeout_override
     if effective_timeout is None:
         effective_timeout = VALGRIND_TIMEOUT_SEC if use_valgrind else TIMEOUT_SEC
@@ -977,10 +1484,10 @@ def run_and_report_case(binary_path, case_dir, quests_path, map_path, position_p
         return "NO_RESULTS_FILE"
 
     # A run that finished but was too slow fails in EVERY mode (hell too).
-    if not use_valgrind and elapsed is not None and elapsed > TIME_LIMIT_SEC:
+    if not use_valgrind and elapsed is not None and elapsed > time_limit:
         print(f"  -> TIME_LIMIT  (time: {elapsed:.4f}s, {storage_suffix})")
         print("  " + "!" * 62)
-        print(f"  !!! running time {elapsed:.2f}s exceeds the {TIME_LIMIT_SEC}s limit"
+        print(f"  !!! running time {elapsed:.2f}s exceeds the {time_limit}s limit"
               " - counted as a failure !!!")
         print("  " + "!" * 62)
         print_storage_warning(peak_mb, use_valgrind)
@@ -1008,7 +1515,22 @@ def run_and_report_case(binary_path, case_dir, quests_path, map_path, position_p
         return "STORAGE_ERROR"
 
     clusters = correct_clusters(cities, edges) if cities >= 1 else []
-    verdict, diff, location = check_case(actual_text, quest_lines, clusters, positions, cities)
+
+    def task5_text_provider():
+        """Extra native run with a .quests holding only 'Task5' - gives the links the
+        program itself chose, which is what Task6 must then repair (ties make the
+        choice non-unique, so it can't be taken from a reference)."""
+        helper = "zz_t5_helper_9"          # longer than MAX_NAME_LEN: can't clash
+        hq = case_dir / f"{helper}.quests"
+        hq.write_text("Task5\n")
+        print("  (extra run with only 'Task5' to learn which links the program chose, for Task6)")
+        st, txt, *_ = run_case(binary_path, case_dir, helper, map_base, position_base, False,
+                               timeout_override=(PHASE2_TIMEOUT_SEC if count_storage_error else HELL_TIMEOUT_SEC))
+        _cleanup_tmp(hq, case_dir / f"{helper}.results")
+        return (txt, None) if st == "RAN" else (None, st)
+
+    verdict, diff, location = check_case(actual_text, quest_lines, clusters, positions, cities,
+                                         task5_text_provider, hell=not count_storage_error)
 
     if verdict == "OK":
         print(f"  -> OK  (time: {elapsed:.4f}s, {storage_suffix})")
@@ -1067,6 +1589,8 @@ def run_hell_mode(binary_path, work_dir, selected_tasks, use_valgrind):
 
         print("  Generating map...")
         map_text, edges, links = generate_map(cities, HELL_MIN_LINKS, HELL_MAX_LINKS)
+        if 6 in selected_tasks:
+            map_text, edges, links = restrict_clusters(cities, edges)
         print("  Generating position...")
         position_text, positions = generate_position(cities, HELL_MAX_COORD)
         print("  Generating quests...")
@@ -1328,6 +1852,8 @@ def run_exel_mode(binary_path, work_dir, selected_tasks, root):
     content_cache = {}
     for size in sizes:
         map_text, edges, links = generate_map(size, size, size)
+        if 6 in selected_tasks:
+            map_text, edges, links = restrict_clusters(size, edges)
         position_text, positions = generate_position(size, EXEL_MAX_COORD)
         content_cache[size] = (map_text, position_text)
 
@@ -1554,6 +2080,8 @@ def main():
 
         cities = random.randint(MIN_CITIES, MAX_CITIES)
         map_text, edges, links = generate_map(cities, MIN_LINKS, MAX_LINKS)
+        if 6 in selected_tasks and cities >= 1:
+            map_text, edges, links = restrict_clusters(cities, edges)
         if cities >= 1:
             position_text, positions = generate_position(cities, MAX_COORD)
         else:

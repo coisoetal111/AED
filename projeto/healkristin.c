@@ -42,13 +42,7 @@ int main(int argc, char **argv){
 
     SortedCityMan(SortedCities, cities, clusters);
 
-
     int cluster_counter = ClusterMan(cities, SortedCities, operations);
-
-    
-   
-
-    
 
     
 

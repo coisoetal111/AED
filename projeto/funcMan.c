@@ -74,6 +74,7 @@ void CityMan(FILE* map, City *Cities, int cities, int X_max, int Y_max){
     return;
 }
 
+
 int ClusterMan(int cities, SortedCity *SortedCities, int operations){
 
 if(operations == 0) return cities;
@@ -111,6 +112,7 @@ void QuestsMan(FILE* results, FILE* quests, SortedCity *SortedCities, int cluste
                 break;
             case 5:
                 Task5(Cities, cities, clusters, results);
+                break;
         }
          while((h = fgetc(quests)) != '\n' && h != EOF);
     }
