@@ -94,7 +94,11 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
 }
 
 // Task5: comprimento mínimo de cabo para ficar com um só cluster.
-void Task5(City *Cities, int cities, int *cluster, FILE *results) {
+void Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *results) {
+    if(cluster_counter == 1){
+    fprintf(results, "Task5 0.00\n\n"); 
+    return;
+    }  
   int *p = malloc(cities * sizeof(int));
   long long *w = malloc(cities * sizeof(long long));
   Connect *ligs = malloc(cities * sizeof(Connect));

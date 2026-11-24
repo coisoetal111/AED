@@ -111,8 +111,12 @@ void QuestsMan(FILE* results, FILE* quests, SortedCity *SortedCities, int cluste
                 Task4(quests, Cities, cities, clusters, results, cluster_counter);
                 break;
             case 5:
+<<<<<<< HEAD
                 Task5(Cities, cities, clusters, results);
                 break;
+=======
+                Task5(Cities, cities, clusters, cluster_counter, results);
+>>>>>>> 0424cf5 (task5 up)
         }
          while((h = fgetc(quests)) != '\n' && h != EOF);
     }
