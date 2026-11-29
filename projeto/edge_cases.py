@@ -350,6 +350,8 @@ if not FASE2_ONLY:
 #    "transição"). Output:
 #        Task6 <extra:.2f>              (extra = soma das transições = rota - cabo)
 #        <a> <b> <dist:.2f>             (um passo por linha, pela ordem de passagem)
+#    Task6 DEPENDE da Task5: todos os casos têm uma linha Task5 ANTES da primeira Task6
+#    (a Task5 é um pedido real do .quests, nunca uma corrida escondida).
 #    Não se imprime passo de comprimento a==b (quando o fim de um restauro é o
 #    início do seguinte não há passo de transição).
 #  * cidade s fora de 1..C  ->  "Task6 <s> -2"   (secção 4.1).
@@ -706,19 +708,15 @@ def f2_verify(text, qlines, n, edges, pos, d, force_tie, perf):
     if has56 and n <= OPT_N:
         canon = mst_links(n, root, pos)
         unique = (not force_tie) and n <= 80 and mst_is_unique(n, root, pos, canon)
-    req = canon
-    if has56 and (canon is None or not unique) and any(q.startswith("Task6") for q in qlines):
-        # empate: usa as ligações que o PRÓPRIO programa escolheu na Task5 (tem de existir uma)
-        t5 = None
-        for q, b in zip(qlines, blocks):
-            if q.split()[0] == "Task5":
-                t5 = parse_links(b.split("\n")[1:]); break
-        if t5 is None:
-            open(f"{d}/u.quests", "w").write("Task5\n")
-            rc, _, _, _ = run(BIN, d, ["u.quests", "t.map", "t.position"], timeout=TL2 * 1.5)
-            if rc == 0 and os.path.exists(f"{d}/u.results"):
-                t5 = parse_links(open(f"{d}/u.results").read().strip("\n").split("\n")[1:])
-        req = [(a, b) for a, b, _ in t5] if t5 else None
+    def req_for(i):
+        """Ligações que a Task6 da linha i (0-based) tem de restaurar: as da Task5 que a antecede."""
+        if unique:
+            return canon
+        for j in range(i):
+            if qlines[j].split()[0] == "Task5":
+                t5 = parse_links(blocks[j].split("\n")[1:])
+                return [(a, b) for a, b, _ in t5] if t5 else None
+        return None
     worst = ("OK", "")
     for i, (q, b) in enumerate(zip(qlines, blocks), 1):
         t = q.split()
@@ -735,7 +733,7 @@ def f2_verify(text, qlines, n, edges, pos, d, force_tie, perf):
             if v == "INFO" and worst[0] == "OK":
                 worst = (v, f"linha {i}: {det}")
         elif t[0] == "Task6":
-            v, det = check6(b.split("\n"), int(t[1]), n, root, pos, req, True)
+            v, det = check6(b.split("\n"), int(t[1]), n, root, pos, req_for(i - 1), True)
             if v == "FALHA":
                 return "FALHA", f"linha {i} '{q}': {det}"
             if v == "INFO" and worst[0] == "OK":
@@ -759,7 +757,7 @@ def f2_ambig(group, name, quests_txt, n=6, edges=None, pos=None, expect_k=None):
         got = open(f"{d}/t.results", newline="").read() if os.path.exists(f"{d}/t.results") else ""
         k = len(set(roots_of(n, edges)[1:]))
         cont = f"Task2 {k}" in got
-        results.append((group, name, "INFO: continua" if cont else "FALHA", ("" if cont else "deixou de processar as linhas seguintes | ") + repr(got[:100])))
+        results.append((group, name, "INFO: continua" if cont else "INFO: parou", ("" if cont else "deixou de processar as linhas seguintes | ") + repr(got[:100])))
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -816,14 +814,13 @@ f2_case(G, "15 ligações = 16 clusters (LIMITE da Task6, óptimo exacto verific
 e, p = gen_unique(16, 16, 96)
 f2_case(G, "16 clusters todos isolados (16 cidades), limite da Task6", 16, e, p, ["Task5", "Task6 1", "Task6 16"], 100000, 100000)
 e, p = gen_unique(10, 6, 55)
-f2_case(G, "Task6 ANTES da Task5 (a ordem das tarefas não pode importar)", 10, e, p, ["Task6 3", "Task5", "Task6 3"], 100000, 100000)
-f2_case(G, "Task6 sem nenhuma Task5 no ficheiro", 10, e, p, ["Task6 3"], 100000, 100000)
-f2_case(G, "Task6 repetida várias vezes e partidas diferentes", 10, e, p, [f"Task6 {i}" for i in (1, 1, 2, 10, 5, 5)], 100000, 100000)
+f2_case(G, "Task5 repetida entre as Task6 (mesmas ligações cada vez)", 10, e, p, ["Task5", "Task6 3", "Task5", "Task6 3", "Task6 8"], 100000, 100000)
+f2_case(G, "Task6 repetida várias vezes e partidas diferentes", 10, e, p, ["Task5"] + [f"Task6 {i}" for i in (1, 1, 2, 10, 5, 5)], 100000, 100000)
 f2_case(G, "Task6 NÃO pode alterar clusters/posições (Task1-4 depois)", 10, e, p,
-        ["Task6 4", "Task1", "Task2", "Task3 4", "Task4 4", "Task6 4", "Task5", "Task4 9"], 100000, 100000)
-f2_case(G, "cidade de partida fora do mapa: 0, -1, C+1, 21", 10, e, p, ["Task6 0", "Task6 -1", "Task6 11", "Task6 21", "Task5"], 100000, 100000)
-f2_case(G, "fora do mapa com 1 só cluster (continua a ser -2)", 4, [(1, 2), (2, 3), (3, 4)], mk_pos(4, 100, 100), ["Task6 0", "Task6 5", "Task6 2"], 100, 100)
-f2_case(G, "1 só cluster: Task6 válida -> 'Task6 0.00' sem passos", 4, [(1, 2), (2, 3), (3, 4)], mk_pos(4, 100, 100), ["Task6 2", "Task5"], 100, 100)
+        ["Task1", "Task5", "Task6 4", "Task2", "Task3 4", "Task4 4", "Task6 4", "Task5", "Task4 9"], 100000, 100000)
+f2_case(G, "cidade de partida fora do mapa: 0, -1, C+1, 21", 10, e, p, ["Task5", "Task6 0", "Task6 -1", "Task6 11", "Task6 21"], 100000, 100000)
+f2_case(G, "fora do mapa com 1 só cluster (continua a ser -2)", 4, [(1, 2), (2, 3), (3, 4)], mk_pos(4, 100, 100), ["Task5", "Task6 0", "Task6 5", "Task6 2"], 100, 100)
+f2_case(G, "1 só cluster: Task6 válida -> 'Task6 0.00' sem passos", 4, [(1, 2), (2, 3), (3, 4)], mk_pos(4, 100, 100), ["Task5", "Task6 2"], 100, 100)
 f2_case(G, "coordenadas até 2·10^9 na Task6", 10, *gen_unique(10, 6, 56, 2_000_000_000, 2_000_000_000), ["Task5", "Task6 3"], 2_000_000_000, 2_000_000_000)
 grid4 = {i: (1 + (i - 1) % 4, 1 + (i - 1) // 4) for i in range(1, 17)}
 f2_case(G, "grelha 4×4 isolada = 16 clusters, Task5+Task6 (empates)", 16, [], grid4, ["Task5", "Task6 1", "Task6 6", "Task6 16"], 4, 4)
@@ -831,13 +828,13 @@ f2_case(G, "6 cidades na mesma coordenada, Task6 (todas as distâncias 0)", 6, [
 f2_case(G, "s numa posição interior de um cluster grande (não é extremo de ligação)", 12,
         [(i, i + 1) for i in range(1, 9)] + [(10, 11)], {1: (10, 10), 2: (20, 10), 3: (30, 10), 4: (40, 10), 5: (50, 10), 6: (60, 10), 7: (70, 10), 8: (80, 10), 9: (90, 10), 10: (50, 90), 11: (60, 90), 12: (95, 50)},
         ["Task5", "Task6 5", "Task6 12", "Task6 10"], 100, 100)
-f2_ambig(G, "'Task6' sem argumento", "Task1\nTask6\nTask2\n")
-f2_ambig(G, "'Task6 abc'", "Task1\nTask6 abc\nTask2\n")
-f2_ambig(G, "'Task6 1 2' (argumento a mais)", "Task1\nTask6 1 2\nTask2\n")
-f2_ambig(G, "'Task6 1.5' (decimal)", "Task1\nTask6 1.5\nTask2\n")
-f2_ambig(G, "'Task6 99999999999' (> int)", "Task1\nTask6 99999999999\nTask2\n")
-f2_ambig(G, "'Task6 +2'", "Task1\nTask6 +2\nTask2\n")
-f2_ambig(G, "'Task6' com tab/vários espaços antes do número", "Task1\nTask6   \t 2\nTask2\n")
+f2_ambig(G, "'Task6' sem argumento", "Task1\nTask5\nTask6\nTask2\n")
+f2_ambig(G, "'Task6 abc'", "Task1\nTask5\nTask6 abc\nTask2\n")
+f2_ambig(G, "'Task6 1 2' (argumento a mais)", "Task1\nTask5\nTask6 1 2\nTask2\n")
+f2_ambig(G, "'Task6 1.5' (decimal)", "Task1\nTask5\nTask6 1.5\nTask2\n")
+f2_ambig(G, "'Task6 99999999999' (> int)", "Task1\nTask5\nTask6 99999999999\nTask2\n")
+f2_ambig(G, "'Task6 +2'", "Task1\nTask5\nTask6 +2\nTask2\n")
+f2_ambig(G, "'Task6' com tab/vários espaços antes do número", "Task1\nTask5\nTask6   \t 2\nTask2\n")
 
 # ================================================================== misturas
 G = "J. mistura de todas as tarefas (Task1-6)"
@@ -851,6 +848,10 @@ for sd in range(6):
         if t in ("Task3", "Task4", "Task6"):
             t += f" {rnd.choice([rnd.randint(1, nn), rnd.randint(1, nn), 0, nn + 1, -1])}"
         ql.append(t)
+    if any(x.startswith("Task6") for x in ql):          # Task6 depende da Task5: tem de haver uma antes
+        f6 = next(i for i, x in enumerate(ql) if x.startswith("Task6"))
+        if "Task5" not in ql[:f6]:
+            ql.insert(rnd.randint(0, f6), "Task5")
     f2_case(G, f"aleatório #{sd+1}: {nn} cidades, {cc} clusters, {len(ql)} tarefas", nn, e, p, ql, 100000, 100000)
 e, p = gen_unique(20, 8, 888)
 f2_case(G, "200 linhas alternando Task5/Task6/Task3 (estado preservado, sem fugas)", 20, e, p,

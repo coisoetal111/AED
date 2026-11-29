@@ -72,10 +72,9 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
         if(clusters[i] != cluster_ref) outside_cities[k++] = i;
         else  inside_cities[x++] = i;
     }
-    inside_cities[x] = -3; //flag de final de array, -3 para ser distinto das outras 2
-    outside_cities[k] = -3;
-    for(int i = 0; inside_cities[i] != -3; i++){        
-        for(int j = 0; outside_cities[j] != -3; j++){
+    
+    for(int i = 0; i < x; i++){        
+        for(int j = 0; j < k; j++){
             if(clusters[outside_cities[j]] == cluster_ref) continue;
                 long long dy = Cities[inside_cities[i]].y - Cities[outside_cities[j]].y; 
                 long long dx = Cities[inside_cities[i]].x - Cities[outside_cities[j]].x;
@@ -94,15 +93,14 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
 }
 
 // Task5: comprimento mínimo de cabo para ficar com um só cluster.
-void Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *results) {
+int Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *results, Connect *ligs) {
     if(cluster_counter == 1){
     fprintf(results, "Task5 0.00\n\n"); 
-    return;
+    return 0;
     }  
   int *p = malloc(cities * sizeof(int));
   long long *w = malloc(cities * sizeof(long long));
-  Connect *ligs = malloc(cities * sizeof(Connect));
-  if (p == NULL || w == NULL || ligs == NULL) exit(1);
+  if (p == NULL || w == NULL) exit(0);
 
   prim(Cities, cities, cluster, p, w);
 
@@ -115,10 +113,12 @@ void Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *re
       ligs[m].City_in  = u < v ? u : v;
       ligs[m].City_out = u < v ? v : u;
       ligs[m].distance = sqrt((double)w[i]);
+      ligs[m].seen = 0;
       total += ligs[m].distance;
       m++;
     }
   }
+  ligs[m].seen = -1; //fim da lista. this will be important in the future ＞﹏＜
   qsort(ligs, m, sizeof(Connect), cmpConnect);
 
   fprintf(results, "Task5 %.2f\n", total);
@@ -126,5 +126,40 @@ void Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *re
   fprintf(results, "\n");
   free(p);
   free(w);
-  free(ligs); //☆*: .｡. o(≧▽≦)o .｡.:*☆
+  return m; //retornar n de arestas. this will be important in the future ＞﹏＜
+}
+
+void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, int arestas) {
+    
+    int **inOutA = malloc((arestas * 2 + 2) * sizeof(int*));
+    
+    int **inOut = malloc((arestas * 2 + 2) * sizeof(int*));
+    for (int i = 0; i < (arestas * 2 + 2); i++) {
+        inOut[i] = malloc(2 * sizeof(int));
+        inOutA[i] = malloc(2 * sizeof(int));
+        inOutA[i][0] = -1;
+        inOutA[i][1] = -1;
+    }
+    double *distances = malloc((arestas * 2 + 2) * sizeof(double));
+    double *distancesA = malloc((arestas * 2 + 2) * sizeof(double));
+
+    double bestD = GreedyPath(ligs, Source, Source, Cities, cities, 0, inOut, distances, 0);
+
+    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, cities, 0, inOut, distances, inOutA, distancesA, 0);
+
+    fprintf(results, "Task6 %.2f\n", bestD);
+    for(int i = 0; inOut[i][0] != -1; i++) fprintf(results, "%d %d %.2f\n", inOut[i][0], inOut[i][1], distances[i]);
+    fprintf(results, "\n");
+
+    
+    for(int i = 0; i < (arestas * 2 + 2); i++) {
+        free(inOut[i]);
+        free(inOutA[i]);
+    }
+    free(inOutA);
+    free(inOut);
+    free(distances);
+    free(distancesA);
+    return;
+
 }

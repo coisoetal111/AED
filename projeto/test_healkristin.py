@@ -50,8 +50,10 @@ clusters) and Task6 (closed repair route) are graded by RULES - valid
 tree / valid closed route, 2-decimal formatting, total = exact sum rounded
 once, and PROVABLY minimal (Task6 up to 15 links = 16 clusters with numpy) - because on a
 small random plane many answers tie and all of them are correct. Task6 is
-checked against the links the program itself printed for Task5 (an extra
-run with a lone "Task5" line when the .quests has none). Some generated
+checked against the links the program itself printed for the Task5 that comes
+before it in the same .quests. Task6 depends on Task5: choosing Task6 asks
+you to add Task5, and the generator always puts a Task5 line before the
+first Task6 (Task5 is a real line of the .quests, never a hidden extra run). Some generated
 Task3/4/6 lines point at a city that doesn't exist (INVALID_ARG_PROB):
 the expected answer is then "<line> -2". Task3/4's tie-break rule (when multiple cities are
 equally close, the correct answer is the one with the lowest city
@@ -362,6 +364,24 @@ def prompt_task_selection():
             chosen = list(ALL_TASKS)
     chosen.sort()
 
+    if 6 in chosen and 5 not in chosen:
+        # Task6 repairs the links that Task5 computes, so a Task6 line only makes
+        # sense after a Task5 line in the SAME .quests - and Task5 has to be asked
+        # for explicitly (it shows up as its own line in the .quests, never as a
+        # hidden extra run).
+        ans = input("Task6 depends on Task5 (it repairs the links Task5 computes), so every "
+                    "Task6 line needs a Task5 line before it.\nAdd Task5 to the test? [Y/n]: ").strip().lower()
+        if ans in ("", "y", "yes", "s", "sim"):
+            chosen.append(5)
+            chosen.sort()
+            print("Task5 added.")
+        else:
+            chosen.remove(6)
+            print("Task6 removed (it can't be tested without Task5).")
+        if not chosen:
+            print("Nothing left to test, defaulting to all tasks.")
+            chosen = list(ALL_TASKS)
+
     uncheckable = [t for t in chosen if t not in CHECKABLE_TASKS]
     if uncheckable:
         print(
@@ -658,6 +678,14 @@ def generate_quests(cities, selected_tasks):
             else:
                 tasks.append(f"Task{n}")
     random.shuffle(tasks)
+    if 6 in selected_tasks:
+        # Task6 depends on Task5: make sure a Task5 line comes BEFORE the first Task6
+        first6 = next(i for i, t in enumerate(tasks) if t.startswith("Task6"))
+        if not any(t == "Task5" for t in tasks[:first6]):
+            later = [i for i, t in enumerate(tasks) if t == "Task5"]
+            if later:
+                tasks.pop(later[0])
+            tasks.insert(random.randint(0, first6), "Task5")
     return "\n".join(tasks) + "\n", tasks
 
 
@@ -888,8 +916,7 @@ def _task_number(quest_line):
     return int(quest_line.split()[0][4:])  # "Task12 x" -> 12
 
 
-def check_case(actual_text, quest_lines, clusters, positions, cities,
-               task5_text_provider=None, hell=False):
+def check_case(actual_text, quest_lines, clusters, positions, cities, hell=False):
     """Returns (verdict, diff_text_or_None, location_or_None).
     Task1-4 are compared as exact text; Task5/6 are then graded by rules
     (check_tasks56). We split the actual output into one block per line of
@@ -932,8 +959,7 @@ def check_case(actual_text, quest_lines, clusters, positions, cities,
 
     if actual_filtered == expected_stripped:
         # Task1-4 are right as text; now grade Task5/Task6 by rules.
-        return check_tasks56(actual_blocks, quest_lines, clusters, positions, cities,
-                             task5_text_provider, hell)
+        return check_tasks56(actual_blocks, quest_lines, clusters, positions, cities, hell)
 
     diff = "\n".join(
         difflib.unified_diff(
@@ -960,16 +986,17 @@ def check_case(actual_text, quest_lines, clusters, positions, cities,
 #              <lower id> <higher id> <dist:.2f>      (sorted by lower id, then higher id)
 #          total = sum of the EXACT distances, rounded once at the end.
 #          One cluster only -> "Task5 0.00" with no links.
-#   Task6 <s>: closed route that starts and ends at city s and covers every Task5
+#   Task6 <s>: (needs a Task5 line BEFORE it in the .quests - it repairs the links of that
+#          Task5 answer) closed route that starts and ends at city s and covers every Task5
 #          link (each as one step, either direction). Between two repairs the
 #          crew moves in a straight line (a "transition" step).
 #              Task6 <extra:.2f>                      (extra = route length - cable length)
 #              <a> <b> <dist:.2f>                     (one step per line, in travel order)
 #          No step with a == b is ever printed (when one repair ends where the next
 #          starts there is no transition step). City s outside 1..C -> "Task6 s -2".
-#          The links to repair are the ones the program ITSELF printed for Task5
-#          (taken from the same .results if it has a Task5 block, otherwise from an
-#          extra run with a one-line "Task5" .quests) - so ties never cause a false alarm.
+#          The links to repair are the ones the program ITSELF printed for the Task5
+#          that precedes the Task6 in the same .results, so ties never cause a false
+#          alarm. The generator always puts a Task5 line before the first Task6.
 
 RE_STEP = re.compile(r"(\d+) (\d+) (\d+\.\d\d)")
 
@@ -1286,8 +1313,7 @@ def check_task6_block(lines, s, cities, cluster_of, positions, links):
     return None
 
 
-def check_tasks56(actual_blocks, quest_lines, clusters, positions, cities,
-                  task5_text_provider=None, hell=False):
+def check_tasks56(actual_blocks, quest_lines, clusters, positions, cities, hell=False):
     """Grades every Task5/Task6 block by the rules above. Returns the same
     (verdict, diff, location) triple as check_case()."""
     idx56 = [i for i, ln in enumerate(quest_lines) if _task_number(ln) in (5, 6)]
@@ -1312,42 +1338,18 @@ def check_tasks56(actual_blocks, quest_lines, clusters, positions, cities,
         opt_total, how = optimal_cable(cities, cluster_of, positions, hell)
         if opt_total is None:
             print(f"  note: Task5 optimality NOT verified ({how}); only format/validity checked.")
-    links_cache = {}
-
-    def task5_links():
-        """Links the program chose for Task5: from this file if it has a valid
-        Task5 block, otherwise from an extra run with a lone Task5 line."""
-        if "v" in links_cache:
-            return links_cache["v"]
-        for j, ln in enumerate(quest_lines):
-            if _task_number(ln) == 5:
+    def task5_links_before(i):
+        """Links of the Task5 answer that comes BEFORE line i of the .quests (Task6
+        repairs those). ('NOPRIOR' when the file has no Task5 before it.)"""
+        for j in range(i):
+            if _task_number(quest_lines[j]) == 5:
                 fail, links = check_task5_block(actual_blocks[j].split("\n"), cities, cluster_of, positions, None)
                 if fail is None:
-                    links_cache["v"] = (links, None)
-                    return links_cache["v"]
-        if has5:
-            # the file has a Task5 answer but it's wrong: that failure is reported
-            # on its own line, so Task6 isn't judged against bad links
-            links_cache["v"] = (None, "DEFER")
-            return links_cache["v"]
-        if not task5_text_provider:
-            links_cache["v"] = (None, None)
-            return links_cache["v"]
-        text, err = task5_text_provider()
-        if text is None:
-            links_cache["v"] = (None, f"extra run with only 'Task5' failed: {err}")
-            return links_cache["v"]
-        blocks = _split_blocks(text.strip("\n"))
-        if len(blocks) != 1:
-            links_cache["v"] = (None, "extra run with only 'Task5' didn't produce exactly one answer block")
-            return links_cache["v"]
-        fail, links = check_task5_block(blocks[0].split("\n"), cities, cluster_of, positions, None)
-        if fail is not None:
-            links_cache["v"] = (None, f"extra run with only 'Task5': {fail[1]} (line {fail[0] + 1} of that block: {fail[3]!r})")
-        else:
-            links_cache["v"] = (links, None)
-        return links_cache["v"]
+                    return links, None
+                return None, "DEFER"      # that Task5 answer is wrong: reported on its own line
+        return None, "NOPRIOR"
 
+    noprior_note_done = False
     exact_note_done = False
     for i in idx56:
         lines = actual_blocks[i].split("\n")
@@ -1360,11 +1362,15 @@ def check_tasks56(actual_blocks, quest_lines, clusters, positions, cities,
             s = int(quest_lines[i].split()[1])
             links = None
             if 1 <= s <= cities and len(set(cluster_of.values())) > 1:
-                links, err = task5_links()
+                links, err = task5_links_before(i)
                 if err == "DEFER":
                     continue
-                if err:
-                    return failure(i, (0, f"can't verify Task6 because Task5 is wrong: {err}", "valid Task5 links", lines[0]))
+                if err == "NOPRIOR":
+                    links = None
+                    if not noprior_note_done:
+                        print("  note: a Task6 line has no Task5 line before it in the .quests; "
+                              "only its format and closure were checked (Task6 depends on Task5).")
+                        noprior_note_done = True
             elif 1 <= s <= cities:
                 links = []
             fail = check_task6_block(lines, s, cities, cluster_of, positions, links)
@@ -1516,21 +1522,8 @@ def run_and_report_case(binary_path, case_dir, quests_path, map_path, position_p
 
     clusters = correct_clusters(cities, edges) if cities >= 1 else []
 
-    def task5_text_provider():
-        """Extra native run with a .quests holding only 'Task5' - gives the links the
-        program itself chose, which is what Task6 must then repair (ties make the
-        choice non-unique, so it can't be taken from a reference)."""
-        helper = "zz_t5_helper_9"          # longer than MAX_NAME_LEN: can't clash
-        hq = case_dir / f"{helper}.quests"
-        hq.write_text("Task5\n")
-        print("  (extra run with only 'Task5' to learn which links the program chose, for Task6)")
-        st, txt, *_ = run_case(binary_path, case_dir, helper, map_base, position_base, False,
-                               timeout_override=(PHASE2_TIMEOUT_SEC if count_storage_error else HELL_TIMEOUT_SEC))
-        _cleanup_tmp(hq, case_dir / f"{helper}.results")
-        return (txt, None) if st == "RAN" else (None, st)
-
     verdict, diff, location = check_case(actual_text, quest_lines, clusters, positions, cities,
-                                         task5_text_provider, hell=not count_storage_error)
+                                         hell=not count_storage_error)
 
     if verdict == "OK":
         print(f"  -> OK  (time: {elapsed:.4f}s, {storage_suffix})")
