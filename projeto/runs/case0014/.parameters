@@ -1,0 +1,13 @@
+# Saved automatically when this case failed.
+# Re-run this exact case (same files, same settings) with:
+#     python3 test_healkristin.py -r
+
+quests_base=s11M9NJ4c
+map_base=mnwc0U
+position_base=syGKjj4z
+use_valgrind=False
+timeout=75
+count_storage_error=True
+
+# exact command that was run:
+cd /mnt/c/Users/jogos/Documents/IST/AED/projeto/runs/case0014 && /mnt/c/Users/jogos/Documents/IST/AED/projeto/healkristin s11M9NJ4c.quests mnwc0U.map syGKjj4z.position

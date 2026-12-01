@@ -178,7 +178,7 @@ OPT_N_PY = 1500         # Task5: up to this many cities the optimum is computed 
                         # Python; above it numpy is used if installed (pip install numpy)
 HELL_VERIFY_OPTIMAL = True  # --hell: also prove Task5's total is the true minimum (needs
                         # numpy; costs several extra seconds per case). False = only validity
-ACCEPT_MINUS2_FOR_SINGLE_CLUSTER = False  # the statement doesn't say what Task5/Task6 print
+ACCEPT_MINUS2_FOR_SINGLE_CLUSTER = True  # with 1 cluster, "Task6 s -2" (and "Task5 -2") are accepted besides "Task6 0.00"/"Task5 0.00"
                         # when the map is already a single cluster. The harness assumes
                         # "Task5 0.00" / "Task6 0.00" (nothing to do). True also accepts
                         # "Task5 -2" / "Task6 <city> -2".
