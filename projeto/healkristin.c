@@ -46,6 +46,10 @@ int main(int argc, char **argv){
     City *Cities = malloc(cities * sizeof(City));
     if(Cities == NULL) exit(0);
 
+    int *memo4 = calloc(cities, sizeof(int));
+    if(memo4 == NULL) exit(0);
+
+
     CityMan(position, Cities, cities , X_max, Y_max, clusters);
 
     int cluster_counter = ClusterMan(cities, SortedCities, operations);
@@ -55,8 +59,7 @@ int main(int argc, char **argv){
 
     results = fopen(filenameResult, "w");
     if(results == NULL) exit(0);
-    QuestsMan(results,  quests,  SortedCities,  cluster_counter,  
-        cities,  clusters, Cities, ligs);
+    QuestsMan(results, quests, SortedCities, cluster_counter, cities, clusters, Cities, ligs, memo4);
 
     fclose(map);
     fclose(quests);
@@ -66,6 +69,7 @@ int main(int argc, char **argv){
     free(Cities);
     free(SortedCities);
     free(ligs);
+    free(memo4);
     return 0;
  
 }

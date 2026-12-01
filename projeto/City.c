@@ -2,10 +2,12 @@
 #include <math.h>
 #include "City.h"
 
-double dist(const City *a, const City *b) {
-  long long dx = a->x - b->x;
-  long long dy = a->y - b->y;
-  return sqrt((double)(dx*dx + dy*dy));
+
+
+double dist(const City *a, const City *b){
+    long long dx = a->x - b->x;
+    long long dy = a->y - b->y;
+    return sqrt((double)(dx*dx + dy*dy));
 }
 
 void CityMan(FILE* map, City *Cities, int cities, int X_max, int Y_max, int* clusters){

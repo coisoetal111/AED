@@ -5,6 +5,6 @@
 #include "cluster.h"
 #include "connect.h"
 
-void QuestsMan(FILE *results, FILE *quests, SortedCity *SortedCities, int cluster_counter, int cities, int *clusters, City *Cities, Connect *ligs);
+void QuestsMan(FILE *results, FILE *quests, SortedCity *SortedCities, int cluster_counter, int cities, int *clusters, City *Cities, Connect *ligs, int *memo4);
 
 #endif

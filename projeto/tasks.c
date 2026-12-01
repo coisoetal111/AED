@@ -38,7 +38,7 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
     long long best_distance = -1; //nao existe ainda nao foi encontrado
     int closest_city = -2; //mesmo motivo que acima mas caso tudo pertença ao mesmo cluster ja temos que é -2 como pedido
     if(fscanf(quests, " %d", &city_ref) != 1) exit(0);
-
+    
     if(cluster_counter == 1 || city_ref < 1 || city_ref > cities){
     fprintf(results, "Task3 %d -2\n\n", city_ref); 
     return;
@@ -56,22 +56,28 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
             }
         }
     }
+    
     fprintf(results, "Task3 %d %d\n\n", city_ref, closest_city);
 }
 
 
-void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results, int cluster_counter){
+void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results, int cluster_counter, int *memo4){
     int city_ref, cluster_ref, k = 0, x = 0, closest_city_cluster = -2;
     long long best_distance_cluster = -1;
-   
+    
     if(fscanf(quests, " %d", &city_ref) != 1) exit(0);
     if(cluster_counter == 1 || city_ref < 1 || city_ref > cities){
     fprintf(results, "Task4 %d -2\n\n", city_ref); 
     return;
     }
+    cluster_ref = clusters[city_ref -1];
+    if(memo4[cluster_ref] != 0){
+        fprintf(results, "Task4 %d %d\n\n", city_ref, memo4[cluster_ref]);
+        return;
+    }
     int* inside_cities = malloc(cities * sizeof(int));
     int* outside_cities = malloc(cities * sizeof(int));
-    cluster_ref = clusters[city_ref -1];
+
     for(int i = 0; i < cities; i++){ 
         if(clusters[i] != cluster_ref) outside_cities[k++] = i;
         else  inside_cities[x++] = i;
@@ -90,6 +96,7 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
         }
     
     }
+    memo4[cluster_ref] = closest_city_cluster;
     fprintf(results, "Task4 %d %d\n\n", city_ref, closest_city_cluster);
 
     free(outside_cities);

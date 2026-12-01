@@ -1,7 +1,7 @@
 #include "tasks.h"
 #include "Quests.h"
 
-void QuestsMan(FILE* results, FILE* quests, SortedCity *SortedCities, int cluster_counter, int cities, int* clusters, City *Cities, Connect *ligs){
+void QuestsMan(FILE* results, FILE* quests, SortedCity *SortedCities, int cluster_counter, int cities, int* clusters, City *Cities, Connect *ligs, int *memo4){
     int h, quest = 0, arestas = 0, Source = 0;
     while ((fscanf(quests, " Task%d", &quest) == 1)){
         switch (quest){
@@ -15,7 +15,7 @@ void QuestsMan(FILE* results, FILE* quests, SortedCity *SortedCities, int cluste
                 Task3(quests, Cities, cities, clusters, results, cluster_counter);
                 break;
             case 4:
-                Task4(quests, Cities, cities, clusters, results, cluster_counter);
+                Task4(quests, Cities, cities, clusters, results, cluster_counter, memo4);
                 break;
             case 5:
                 arestas = Task5(Cities, cities, clusters, cluster_counter, results, ligs);
