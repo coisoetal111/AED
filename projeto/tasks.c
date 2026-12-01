@@ -1,4 +1,8 @@
-#include "healkristin.h"
+#include <stdlib.h>
+#include <math.h> 
+#include "tasks.h" 
+#include "prim.h"
+#include "ciclo.h"
 
 void Task1(int cluster_counter, FILE* results){
 

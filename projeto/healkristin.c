@@ -1,4 +1,11 @@
-#include "healkristin.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <limits.h>
+#include "files.h"
+#include "city.h"
+#include "cluster.h"
+#include "connect.h"
+#include "quests.h"
 
 
 int main(int argc, char **argv){
