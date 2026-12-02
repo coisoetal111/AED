@@ -17,12 +17,16 @@ int main(int argc, char **argv){
     char filenameResult[1024];
     int cities = 0;
 
-    
+    /*
+     *  Primeiro passo: 
+     */
     
     FileMan(argc, argv, &map, &quests, &position, filenameResult);
     if(map == NULL || position == NULL || quests == NULL) exit(0); 
     
-   
+    /*
+     *  Segundo passo: 
+     */
     //contagem do número de cidades
     int operations;
     if(fscanf(map, "%d %d", &cities, &operations) != 2) exit(0);
