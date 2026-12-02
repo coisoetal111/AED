@@ -41,6 +41,30 @@ void Task1(int cluster_counter, FILE* results){
 }
 
 
+/*
+ *  Função:
+ *    Task2
+ *
+ *  Descrição:
+ *    Imprime as cidades pertencentes a cada cluster
+ *    no ficheiro .results.
+ *  Argumentos:
+ *    Struct SortedCity que guarda as cidades ordenadas por cluster:
+ *    SortedCity *SortedCities
+ *
+ *    Inteiro com o numero de clusters existentes:
+ *    int cluster_counter
+ *
+ *    Inteiro com o numero de cidades:
+ *    int cities
+ *
+ *    Tipo File que guarda o ficheiro .results:
+ *    FILE* results
+ *
+ *  Valor que retorna:
+ *    Nada.
+ */
+
 void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE* results){
 
     fprintf(results, "Task2 %d", cluster_counter);
@@ -62,11 +86,16 @@ void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE* resu
     return;
 }
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> fca13e2 (coments)
 /*
  *  Função:
  *    Task3
  *
  *  Descrição:
+<<<<<<< HEAD
  *    Imprime a cidade de referência e a mais
  *    perto desta no ficheiro .results.
  *
@@ -89,6 +118,27 @@ void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE* resu
  *    Tipo File que guarda o ficheiro .results:
  *    FILE* results
  *
+=======
+ *    Calcula e imprime a cidade mais próxima
+ *    de uma cidade referência
+ *    no ficheiro .results.
+ *  Argumentos:
+ *    Tipo File que guarda o ficheiro .quests:
+ *    FILE* quests
+ * 
+ *    City que guarda as cidades:
+ *    City *Cities
+ *
+ *    Inteiro com o numero de cidades:
+ *    int cities
+ *    
+ *    Array de inteiros de raizes das respetivas cidades
+ *    int *clusters
+ *
+ *    Tipo File que guarda o ficheiro .results:
+ *    FILE* results
+ * 
+>>>>>>> fca13e2 (coments)
  *    Inteiro com o numero de clusters existentes:
  *    int cluster_counter
  *
@@ -128,6 +178,7 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
  *    Task4
  *
  *  Descrição:
+<<<<<<< HEAD
  *    Imprime a cidade de referência e a cidade mais
  *    perto do cluster de referência no ficheiro .results.
  *
@@ -158,6 +209,33 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
  *
  *    Guarda para cada cluster a cidade mais proxima
  *    deste.
+=======
+ *    Calcula e imprime a cidade externa mais próxima
+ *    do cluster no qual pertence a cidade referência
+ *    no ficheiro .results.
+ *  Argumentos:
+ *    Tipo File que guarda o ficheiro .quests:
+ *    FILE* quests
+ * 
+ *    City que guarda as cidades:
+ *    City *Cities
+ *
+ *    Inteiro com o numero de cidades:
+ *    int cities
+ *    
+ *    Array de inteiros de raizes das respetivas cidades
+ *    int *clusters
+ *
+ *    Tipo File que guarda o ficheiro .results:
+ *    FILE* results
+ * 
+ *    Inteiro com o numero de clusters existentes:
+ *    int cluster_counter
+ * 
+ *    Array para guardar distâncias já calculadas
+ *    int *memo4
+ *
+>>>>>>> fca13e2 (coments)
  *  Valor que retorna:
  *    Nada.
  */
@@ -203,7 +281,36 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
     free(inside_cities);
 }
 
-// Task5: comprimento mínimo de cabo para ficar com um só cluster.
+/*
+ *  Função:
+ *    Task5
+ *
+ *  Descrição:
+ *    Dado um mapa de clusters calcula a árvore minima de modo
+ *    a todos os clusters ficarem ligados. Imprime depois as ligações necessária
+ *    e a respetiva distância no ficheiro .results
+ *  Argumentos:
+ *    Struct City que guarda as cidades:
+ *    City *Cities
+ *
+ *    Inteiro com o numero de cidades:
+ *    int cities
+ *    
+ *    Array de inteiros de raizes das respetivas cidades
+ *    int *clusters
+ * 
+ *    Inteiro com o numero de clusters existentes:
+ *    int cluster_counter
+ *
+ *    Tipo File que guarda o ficheiro .results:
+ *    FILE* results
+ * 
+ *    Struct Connect que guarda as ligações:
+ *    Connect *ligs
+ *  Valor que retorna:
+ *    Inteiro que guarda as ligações necessárias para criar a árvore
+ *    int m
+ */
 int Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *results, Connect *ligs) {
     if(cluster_counter == 1){
     fprintf(results, "Task5 0.00\n\n"); 
@@ -240,6 +347,36 @@ int Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *res
   return m; //retornar n de arestas. this will be important in the future ＞﹏＜
 }
 
+/*
+ *  Função:
+ *    Task5
+ *
+ *  Descrição:
+ *    Dado o output da Task5 e uma cidade inicial calcula o ciclo
+ *    ótimo de modo a percorrer todas as ligações. Calcula a distância extra
+ *    ás ligações da Task5 necessária. Imprime depois as ligações
+ *    e a respetiva distância no ficheiro .results
+ *  Argumentos:
+ *    Tipo File que guarda o ficheiro .results:
+ *    FILE* results
+ * 
+ *    Inteiro que guarda a cidade inicial
+ *    int Source
+ * 
+ *    Struct Connect que guarda as ligações:
+ *    Connect *ligs
+ * 
+ *    Struct City que guarda as cidades:
+ *    City *Cities
+ *
+ *    Inteiro com o numero de cidades:
+ *    int cities
+ *    
+ *    Inteiro que guarda o número de ligações a serem feitas
+ *    int arestas
+ *  Valor que retorna:
+ *    Nada
+ */
 void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, int arestas) {
     
     int **inOutA = malloc((arestas * 2 + 2) * sizeof(int*));

@@ -1,6 +1,45 @@
 #include "tasks.h"
 #include "Quests.h"
 
+/*
+ *  Função:
+ *    QuestMan
+ *
+ *  Descrição:
+ *    Imprime o número de clusters existentes
+ *    no ficheiro .results.
+ *  Argumentos:
+ *    Tipo File que guarda o ficheiro .results:
+ *    FILE* results
+ * 
+ *    Tipo File que guarda o ficheiro .quests:
+ *    FILE* quests
+ *    
+ *    Struct SortedCity que guarda as cidades ordenadas por cluster:
+ *    SortedCity *SortedCities
+ * 
+ *    Inteiro com o numero de clusters existentes:
+ *    int cluster_counter
+ *
+ *    Inteiro com o numero de cidades:
+ *    int cities
+ * 
+ *    Array de inteiros de raizes das respetivas cidades
+ *    int *clusters
+ *    
+ *    City que guarda as cidades:
+ *    City *Cities
+ * 
+ *    Struct Connect que guarda as ligações:
+ *    Connect *ligs
+ * 
+ *    Array para guardar distâncias já calculadas
+ *    int *memo4
+ *    
+ *
+ *  Valor que retorna:
+ *    Nada.
+ */
 void QuestsMan(FILE* results, FILE* quests, SortedCity *SortedCities, int cluster_counter, int cities, int* clusters, City *Cities, Connect *ligs, int *memo4){
     int h, quest = 0, arestas = 0, Source = 0;
     while ((fscanf(quests, " Task%d", &quest) == 1)){
