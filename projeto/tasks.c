@@ -1,15 +1,44 @@
+/******************************************************************************
+ *
+ * NOME:
+ *   tasks.c
+ *
+ * DESCRIÇÃO:
+ *   Implementação do codigo principal para o projeto.
+ *   Inclui as 6 tasks pedidas para o projeto cumprindo
+ *   os requesitos dados pelo guião do projeto.
+ *
+ ******************************************************************************/
 #include <stdlib.h>
 #include <math.h> 
 #include "tasks.h" 
 #include "prim.h"
 #include "ciclo.h"
 
+/*
+ *  Função:
+ *    Task1
+ *
+ *  Descrição:
+ *    Imprime o número de clusters existentes
+ *    no ficheiro .results.
+ *  Argumentos:
+ *    Inteiro com o numero de clusters existentes:
+ *    int cluster_counter
+ *
+ *    Tipo File que guarda o ficheiro .results:
+ *    FILE* results
+ *
+ *  Valor que retorna:
+ *    Nada.
+ */
 void Task1(int cluster_counter, FILE* results){
 
     fprintf(results, "Task1 %d\n\n", cluster_counter);
     
     return; 
 }
+
 
 void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE* results){
 
