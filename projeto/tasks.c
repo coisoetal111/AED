@@ -22,6 +22,7 @@
  *  Descrição:
  *    Imprime o número de clusters existentes
  *    no ficheiro .results.
+ *
  *  Argumentos:
  *    Inteiro com o numero de clusters existentes:
  *    int cluster_counter
@@ -61,6 +62,39 @@ void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE* resu
     return;
 }
 
+/*
+ *  Função:
+ *    Task3
+ *
+ *  Descrição:
+ *    Imprime a cidade de referência e a mais
+ *    perto desta no ficheiro .results.
+ *
+ *  Argumentos:
+ *    Tipo File que guarda o ficheiro .quests:
+ *    FILE *quests
+ *    
+ *    Pointer para City:
+ *    City *Cities
+ *
+ *    Inteiro com o numero de cidades existentes:
+ *    int cities
+ *
+ *    Array de inteiros do tamanho do nºcidades:
+ *    int *clusters
+ *
+ *    Guarda para cada cidade o cluster a que 
+ *    pertence.
+ *
+ *    Tipo File que guarda o ficheiro .results:
+ *    FILE* results
+ *
+ *    Inteiro com o numero de clusters existentes:
+ *    int cluster_counter
+ *
+ *  Valor que retorna:
+ *    Nada.
+ */
 void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results, int cluster_counter){
     
     int city_ref, cluster_ref;
@@ -89,7 +123,44 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
     fprintf(results, "Task3 %d %d\n\n", city_ref, closest_city);
 }
 
-
+/*
+ *  Função:
+ *    Task4
+ *
+ *  Descrição:
+ *    Imprime a cidade de referência e a cidade mais
+ *    perto do cluster de referência no ficheiro .results.
+ *
+ *  Argumentos:
+ *    Tipo File que guarda o ficheiro .quests:
+ *    FILE *quests
+ *    
+ *    Pointer para City:
+ *    City *Cities
+ *
+ *    Inteiro com o numero de cidades existentes:
+ *    int cities
+ *
+ *    Array de inteiros do tamanho do nºcidades:
+ *    int *clusters
+ *
+ *    Guarda para cada cidade o cluster a que 
+ *    pertence.
+ *
+ *    Tipo File que guarda o ficheiro .results:
+ *    FILE* results
+ *
+ *    Inteiro com o numero de clusters existentes:
+ *    int cluster_counter
+ *
+ *    Array de inteiros do tamanho do nºclusters:
+ *    int *memo4
+ *
+ *    Guarda para cada cluster a cidade mais proxima
+ *    deste.
+ *  Valor que retorna:
+ *    Nada.
+ */
 void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results, int cluster_counter, int *memo4){
     int city_ref, cluster_ref, k = 0, x = 0, closest_city_cluster = -2;
     long long best_distance_cluster = -1;
