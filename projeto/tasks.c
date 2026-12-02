@@ -86,39 +86,11 @@ void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE* resu
     return;
 }
 
-<<<<<<< HEAD
-=======
-
->>>>>>> fca13e2 (coments)
 /*
  *  Função:
  *    Task3
  *
  *  Descrição:
-<<<<<<< HEAD
- *    Imprime a cidade de referência e a mais
- *    perto desta no ficheiro .results.
- *
- *  Argumentos:
- *    Tipo File que guarda o ficheiro .quests:
- *    FILE *quests
- *    
- *    Pointer para City:
- *    City *Cities
- *
- *    Inteiro com o numero de cidades existentes:
- *    int cities
- *
- *    Array de inteiros do tamanho do nºcidades:
- *    int *clusters
- *
- *    Guarda para cada cidade o cluster a que 
- *    pertence.
- *
- *    Tipo File que guarda o ficheiro .results:
- *    FILE* results
- *
-=======
  *    Calcula e imprime a cidade mais próxima
  *    de uma cidade referência
  *    no ficheiro .results.
@@ -138,7 +110,6 @@ void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE* resu
  *    Tipo File que guarda o ficheiro .results:
  *    FILE* results
  * 
->>>>>>> fca13e2 (coments)
  *    Inteiro com o numero de clusters existentes:
  *    int cluster_counter
  *
@@ -151,7 +122,11 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
     long long best_distance = -1; //nao existe ainda nao foi encontrado
     int closest_city = -2; //mesmo motivo que acima mas caso tudo pertença ao mesmo cluster ja temos que é -2 como pedido
     if(fscanf(quests, " %d", &city_ref) != 1) exit(0);
-    
+
+    /*
+    *  Confirma se é um caso particular no qual
+    *  o output pertendido é -2.
+    */
     if(cluster_counter == 1 || city_ref < 1 || city_ref > cities){
     fprintf(results, "Task3 %d -2\n\n", city_ref); 
     return;
@@ -178,9 +153,9 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
  *    Task4
  *
  *  Descrição:
-<<<<<<< HEAD
- *    Imprime a cidade de referência e a cidade mais
- *    perto do cluster de referência no ficheiro .results.
+ *    Calcula e imprime a cidade externa mais próxima
+ *    do cluster no qual pertence a cidade referência
+ *    no ficheiro .results.
  *
  *  Argumentos:
  *    Tipo File que guarda o ficheiro .quests:
@@ -209,33 +184,6 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
  *
  *    Guarda para cada cluster a cidade mais proxima
  *    deste.
-=======
- *    Calcula e imprime a cidade externa mais próxima
- *    do cluster no qual pertence a cidade referência
- *    no ficheiro .results.
- *  Argumentos:
- *    Tipo File que guarda o ficheiro .quests:
- *    FILE* quests
- * 
- *    City que guarda as cidades:
- *    City *Cities
- *
- *    Inteiro com o numero de cidades:
- *    int cities
- *    
- *    Array de inteiros de raizes das respetivas cidades
- *    int *clusters
- *
- *    Tipo File que guarda o ficheiro .results:
- *    FILE* results
- * 
- *    Inteiro com o numero de clusters existentes:
- *    int cluster_counter
- * 
- *    Array para guardar distâncias já calculadas
- *    int *memo4
- *
->>>>>>> fca13e2 (coments)
  *  Valor que retorna:
  *    Nada.
  */
@@ -244,18 +192,34 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
     long long best_distance_cluster = -1;
     
     if(fscanf(quests, " %d", &city_ref) != 1) exit(0);
+
+   /*
+    *  Confirma se é um caso particular no qual
+    *  o output pertendido é -2.
+    */
     if(cluster_counter == 1 || city_ref < 1 || city_ref > cities){
     fprintf(results, "Task4 %d -2\n\n", city_ref); 
     return;
     }
     cluster_ref = clusters[city_ref -1];
+
+   /*
+    *  Procura na memoria se já existe a resposta pertendida
+    *  para o cluster pertendido e em caso afirmativo
+    *  imprime o resultado e encerra a função.
+    */
     if(memo4[cluster_ref] != 0){
         fprintf(results, "Task4 %d %d\n\n", city_ref, memo4[cluster_ref]);
         return;
     }
+
+   /*
+    *  Faz uma procura em clusters incrementando
+    *  inside para cada cidade existente no cluster de
+    *  referência e outside para todas as outras cidades
+    */
     int* inside_cities = malloc(cities * sizeof(int));
     int* outside_cities = malloc(cities * sizeof(int));
-
     for(int i = 0; i < cities; i++){ 
         if(clusters[i] != cluster_ref) outside_cities[k++] = i;
         else  inside_cities[x++] = i;
@@ -263,14 +227,13 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
     
     for(int i = 0; i < x; i++){        
         for(int j = 0; j < k; j++){
-            if(clusters[outside_cities[j]] == cluster_ref) continue;
-                long long dy = Cities[inside_cities[i]].y - Cities[outside_cities[j]].y; 
-                long long dx = Cities[inside_cities[i]].x - Cities[outside_cities[j]].x;
-                long long distance_cluster = (dy*dy)+(dx*dx);
-                if(best_distance_cluster == -1 || distance_cluster < best_distance_cluster || (distance_cluster == best_distance_cluster && Cities[outside_cities[j]].city_number < closest_city_cluster)){
-                    best_distance_cluster = distance_cluster;
-                    closest_city_cluster = Cities[outside_cities[j]].city_number;
-                }
+            long long dy = Cities[inside_cities[i]].y - Cities[outside_cities[j]].y; 
+            long long dx = Cities[inside_cities[i]].x - Cities[outside_cities[j]].x;
+            long long distance_cluster = (dy*dy)+(dx*dx);
+            if(best_distance_cluster == -1 || distance_cluster < best_distance_cluster || (distance_cluster == best_distance_cluster && Cities[outside_cities[j]].city_number < closest_city_cluster)){
+                best_distance_cluster = distance_cluster;
+                closest_city_cluster = Cities[outside_cities[j]].city_number;
+            }
         }
     
     }
