@@ -46,14 +46,13 @@ int main(int argc, char **argv){
     City *Cities = malloc(cities * sizeof(City));
     if(Cities == NULL) exit(0);
 
-    int *memo4 = calloc(cities, sizeof(int));
-    if(memo4 == NULL) exit(0);
-
-
     CityMan(position, Cities, cities , X_max, Y_max, clusters);
 
     int cluster_counter = ClusterMan(cities, SortedCities, operations);
 
+    int *memo4 = calloc(cluster_counter, sizeof(int));
+    if(memo4 == NULL) exit(0);
+    
     Connect *ligs = malloc(cities * sizeof(Connect));
     if (ligs == NULL) exit(0);
 
