@@ -1,9 +1,9 @@
 #ifndef TASKS_H
 #define TASKS_H
 #include <stdio.h>
-#include "city.h"
-#include "cluster.h"
-#include "connect.h"
+#include "City.h"
+#include "Cluster.h"
+#include "Connect.h"
 
 void Task1(int cluster_counter, FILE *results);
 void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE *results);

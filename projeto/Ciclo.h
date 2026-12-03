@@ -1,7 +1,7 @@
 #ifndef CICLO_H
 #define CICLO_H
-#include "city.h"
-#include "connect.h"
+#include "City.h"
+#include "Connect.h"
 
 void UpdateBestPath(int **inOut, double *distances, int **inOutA, double *distancesA, int iteration);
 int Hamilton(int arestas, Connect *ligs, City *Cities, int Source, int primeSource, double *bestD, int cities, double distance, int **inOut, double *distances, int **inOutA, double *distancesA, int iteration);

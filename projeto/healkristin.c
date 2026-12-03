@@ -1,11 +1,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <limits.h>
-#include "files.h"
-#include "city.h"
-#include "cluster.h"
-#include "connect.h"
-#include "quests.h"
+#include "Files.h"
+#include "City.h"
+#include "Cluster.h"
+#include "Connect.h"
+#include "Quests.h"
 
 
 int main(int argc, char **argv){
@@ -54,7 +54,8 @@ int main(int argc, char **argv){
 
     int cluster_counter = ClusterMan(cities, SortedCities, operations);
 
-    int *memo4 = calloc(cluster_counter, sizeof(int));
+
+    int *memo4 = calloc(cities, sizeof(int));
     if(memo4 == NULL) exit(0);
     
     Connect *ligs = malloc(cities * sizeof(Connect));

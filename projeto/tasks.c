@@ -12,8 +12,8 @@
 #include <stdlib.h>
 #include <math.h> 
 #include "tasks.h" 
-#include "prim.h"
-#include "ciclo.h"
+#include "Prim.h"
+#include "Ciclo.h"
 
 /*
  *  Função:
@@ -184,6 +184,28 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
  *
  *    Guarda para cada cluster a cidade mais proxima
  *    deste.
+ *  Argumentos:
+ *    Tipo File que guarda o ficheiro .quests:
+ *    FILE* quests
+ * 
+ *    City que guarda as cidades:
+ *    City *Cities
+ *
+ *    Inteiro com o numero de cidades:
+ *    int cities
+ *    
+ *    Array de inteiros de raizes das respetivas cidades
+ *    int *clusters
+ *
+ *    Tipo File que guarda o ficheiro .results:
+ *    FILE* results
+ * 
+ *    Inteiro com o numero de clusters existentes:
+ *    int cluster_counter
+ * 
+ *    Array para guardar distâncias já calculadas
+ *    int *memo4
+ *
  *  Valor que retorna:
  *    Nada.
  */
@@ -210,6 +232,8 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
     */
     if(memo4[cluster_ref] != 0){
         fprintf(results, "Task4 %d %d\n\n", city_ref, memo4[cluster_ref]);
+    if(memo4[cluster_ref - 1] != 0){
+        fprintf(results, "Task4 %d %d\n\n", city_ref, memo4[cluster_ref - 1]);
         return;
     }
 
@@ -237,11 +261,12 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
         }
     
     }
-    memo4[cluster_ref] = closest_city_cluster;
+    memo4[cluster_ref - 1] = closest_city_cluster;
     fprintf(results, "Task4 %d %d\n\n", city_ref, closest_city_cluster);
 
     free(outside_cities);
     free(inside_cities);
+    }
 }
 
 /*
