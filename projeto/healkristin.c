@@ -57,13 +57,20 @@ int main(int argc, char **argv){
 
     int *memo4 = calloc(cities, sizeof(int));
     if(memo4 == NULL) exit(0);
-    
+
+    int **memo6 = calloc(cities, sizeof(int));
+    if(memo6 == NULL) exit(0);
+    for (int i = 0; i < cities; i++) {
+        memo6[i] = calloc(cities, sizeof(int));
+        if(memo6[i] == NULL) exit(0);
+    }
+
     Connect *ligs = malloc(cities * sizeof(Connect));
     if (ligs == NULL) exit(0);
 
     results = fopen(filenameResult, "w");
     if(results == NULL) exit(0);
-    QuestsMan(results, quests, SortedCities, cluster_counter, cities, clusters, Cities, ligs, memo4);
+    QuestsMan(results, quests, SortedCities, cluster_counter, cities, clusters, Cities, ligs, memo4, memo6);
 
     fclose(map);
     fclose(quests);
@@ -74,6 +81,11 @@ int main(int argc, char **argv){
     free(SortedCities);
     free(ligs);
     free(memo4);
+    for (int i = 0; i < cities; i++) {
+        free(memo6[i]);
+    }
+    free(memo6);
+    
     return 0;
  
 }

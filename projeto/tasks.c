@@ -363,7 +363,7 @@ int Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *res
  *  Valor que retorna:
  *    Nada
  */
-void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, int arestas) {
+void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, int arestas, int **memo6) {
     
     int **inOutA = malloc((arestas * 2 + 2) * sizeof(int*));
     
@@ -377,9 +377,9 @@ void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, i
     double *distances = malloc((arestas * 2 + 2) * sizeof(double));
     double *distancesA = malloc((arestas * 2 + 2) * sizeof(double));
 
-    double bestD = GreedyPath(ligs, Source, Source, Cities, cities, 0, inOut, distances, 0);
+    double bestD = GreedyPath(ligs, Source, Source, Cities, cities, 0, inOut, distances, 0, memo6);
 
-    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, cities, 0, inOut, distances, inOutA, distancesA, 0);
+    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, cities, 0, inOut, distances, inOutA, distancesA, 0, memo6);
 
     fprintf(results, "Task6 %.2f\n", bestD);
     for(int i = 0; inOut[i][0] != -1; i++) fprintf(results, "%d %d %.2f\n", inOut[i][0], inOut[i][1], distances[i]);

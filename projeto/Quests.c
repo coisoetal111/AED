@@ -40,7 +40,7 @@
  *  Valor que retorna:
  *    Nada.
  */
-void QuestsMan(FILE* results, FILE* quests, SortedCity *SortedCities, int cluster_counter, int cities, int* clusters, City *Cities, Connect *ligs, int *memo4){
+void QuestsMan(FILE* results, FILE* quests, SortedCity *SortedCities, int cluster_counter, int cities, int* clusters, City *Cities, Connect *ligs, int *memo4, int **memo6){
     int h, quest = 0, arestas = 0, Source = 0;
     while ((fscanf(quests, " Task%d", &quest) == 1)){
         switch (quest){
@@ -61,7 +61,7 @@ void QuestsMan(FILE* results, FILE* quests, SortedCity *SortedCities, int cluste
                 break;
             case 6:
                 if((fscanf(quests, " %d", &Source) == 1) && arestas > 0 && Source >= 1 && Source <= cities)
-                    Task6(results, Source, ligs, Cities, cities, arestas);
+                    Task6(results, Source, ligs, Cities, cities, arestas, memo6);
                 else fprintf(results, "Task6 %d -2\n\n", Source);
                 break;
         }
