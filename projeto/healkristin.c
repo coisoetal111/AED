@@ -58,10 +58,10 @@ int main(int argc, char **argv){
     int *memo4 = calloc(cities, sizeof(int));
     if(memo4 == NULL) exit(0);
 
-    int **memo6 = calloc(cities, sizeof(int));
+    double **memo6 = calloc(cities, sizeof(double));
     if(memo6 == NULL) exit(0);
     for (int i = 0; i < cities; i++) {
-        memo6[i] = calloc(cities, sizeof(int));
+        memo6[i] = calloc(cities, sizeof(double));
         if(memo6[i] == NULL) exit(0);
     }
 
