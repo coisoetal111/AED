@@ -230,8 +230,6 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
     *  para o cluster pertendido e em caso afirmativo
     *  imprime o resultado e encerra a função.
     */
-    if(memo4[cluster_ref] != 0){
-        fprintf(results, "Task4 %d %d\n\n", city_ref, memo4[cluster_ref]);
     if(memo4[cluster_ref - 1] != 0){
         fprintf(results, "Task4 %d %d\n\n", city_ref, memo4[cluster_ref - 1]);
         return;
@@ -266,7 +264,7 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
 
     free(outside_cities);
     free(inside_cities);
-    }
+    
 }
 
 /*
