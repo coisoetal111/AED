@@ -10,6 +10,6 @@ void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE *resu
 void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results, int cluster_counter);
 void Task4(FILE *quests, City *Cities, int cities, int *clusters, FILE *results, int cluster_counter, int *memo4);
 int  Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *results, Connect *ligs);
-void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, int arestas, int **memo6);
+void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, int arestas, double **memo6);
 
 #endif

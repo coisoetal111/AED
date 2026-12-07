@@ -363,23 +363,23 @@ int Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *res
  *  Valor que retorna:
  *    Nada
  */
-void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, int arestas, int **memo6) {
+void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, int arestas, double **memo6) {
     
+    //alocar espaço para as ligações. 2*arestas + 2 porque cada aresta tem dois pontos
+    //mais 1 para o ponto inicial mais outro para marcar o fim (-1)
     int **inOutA = malloc((arestas * 2 + 2) * sizeof(int*));
-    
     int **inOut = malloc((arestas * 2 + 2) * sizeof(int*));
     for (int i = 0; i < (arestas * 2 + 2); i++) {
         inOut[i] = malloc(2 * sizeof(int));
         inOutA[i] = malloc(2 * sizeof(int));
-        inOutA[i][0] = -1;
-        inOutA[i][1] = -1;
     }
     double *distances = malloc((arestas * 2 + 2) * sizeof(double));
     double *distancesA = malloc((arestas * 2 + 2) * sizeof(double));
 
+    //calcular já uma distância boa de inicio para cortar trabalho depois
     double bestD = GreedyPath(ligs, Source, Source, Cities, cities, 0, inOut, distances, 0, memo6);
 
-    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, cities, 0, inOut, distances, inOutA, distancesA, 0, memo6);
+    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, cities, 0, inOut, distances, inOutA, distancesA, 0, memo6, 0, 0, 0, NULL);
 
     fprintf(results, "Task6 %.2f\n", bestD);
     for(int i = 0; inOut[i][0] != -1; i++) fprintf(results, "%d %d %.2f\n", inOut[i][0], inOut[i][1], distances[i]);
