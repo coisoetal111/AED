@@ -379,7 +379,7 @@ void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, i
     //calcular já uma distância boa de inicio para cortar trabalho depois
     double bestD = GreedyPath(ligs, Source, Source, Cities, cities, 0, inOut, distances, 0, memo6);
 
-    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, cities, 0, inOut, distances, inOutA, distancesA, 0, memo6, 0, 0, 0, NULL);
+    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, cities, 0, inOut, distances, inOutA, distancesA, 0, memo6);
 
     fprintf(results, "Task6 %.2f\n", bestD);
     for(int i = 0; inOut[i][0] != -1; i++) fprintf(results, "%d %d %.2f\n", inOut[i][0], inOut[i][1], distances[i]);

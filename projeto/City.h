@@ -2,15 +2,10 @@
 #define CITY_H
 #include <stdio.h>
 
-typedef struct City Cities;
-typedef struct {
-    int x;
-    int y;
-    int city_number;
-    int cluster_root;
-} City;
+typedef struct City City;
+
 /*Contrutor e destruidor*/
-City Create_City(int x, int y, int city_number, int cluster_root);
+City *Create_City(int x, int y, int city_number, int cluster_root);
 void Destroy_City(City *c);
 
 //setters e getters

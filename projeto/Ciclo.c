@@ -14,10 +14,7 @@ int Hamilton(int arestas, Connect *ligs, City *Cities, int Source, int primeSour
     
     double distA;
     if(distance >= *bestD) return 0;
-    //como mask pode ser muito grande, inicializa-se s como long long
-    long long s = (long long)mask * larg + idx;
-    if(distance >= visto[s]) return 0;
-    visto[s] = distance;
+
 
     if(arestas == 0) {
         if (Source != primeSource) {
@@ -59,19 +56,19 @@ int Hamilton(int arestas, Connect *ligs, City *Cities, int Source, int primeSour
             inOutA[iteration + 1][0] = ligs[k].City_out;
             inOutA[iteration + 1][1] = ligs[k].City_in;
             distancesA[iteration + 1] = ligs[k].distance;
-            Hamilton(arestas - 1, ligs, Cities, ligs[k].City_in, primeSource, bestD, cities, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2, memo6, mask | (1<<k), 2*k, larg, visto);
+            Hamilton(arestas - 1, ligs, Cities, ligs[k].City_in, primeSource, bestD, cities, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2, memo6);
             
             inOutA[iteration][1] = ligs[k].City_in;
             distancesA[iteration] = memo6[Source - 1][ligs[k].City_in - 1] != 0 ? memo6[Source - 1][ligs[k].City_in - 1] : dist(&Cities[Source - 1], &Cities[ligs[k].City_in - 1]);
             inOutA[iteration + 1][0] = ligs[k].City_in;
             inOutA[iteration + 1][1] = ligs[k].City_out;
             distancesA[iteration + 1] = ligs[k].distance;
-            Hamilton(arestas - 1, ligs, Cities, ligs[k].City_out, primeSource, bestD, cities, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2, memo6, mask | (1<<k), 2*k+1, larg, visto);
+            Hamilton(arestas - 1, ligs, Cities, ligs[k].City_out, primeSource, bestD, cities, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2, memo6);
         }else if(Source == ligs[k].City_out && Source != ligs[k].City_in){
             inOutA[iteration][0] = ligs[k].City_out;
             inOutA[iteration][1] = ligs[k].City_in;
             distancesA[iteration] = ligs[k].distance;
-            Hamilton(arestas - 1, ligs, Cities, ligs[k].City_in, primeSource, bestD, cities, distance, inOut, distances, inOutA, distancesA, iteration + 1, memo6, mask | (1<<k), 2*k, larg, visto);
+            Hamilton(arestas - 1, ligs, Cities, ligs[k].City_in, primeSource, bestD, cities, distance, inOut, distances, inOutA, distancesA, iteration + 1, memo6);
 
 
             // Fzr a opção de ir á City_in nunca dá um resultado melhor logo não é necessário fazê-lo
@@ -81,7 +78,7 @@ int Hamilton(int arestas, Connect *ligs, City *Cities, int Source, int primeSour
             inOutA[iteration][0] = ligs[k].City_in;
             inOutA[iteration ][1] = ligs[k].City_out;
             distancesA[iteration] = ligs[k].distance;
-            Hamilton(arestas - 1, ligs, Cities, ligs[k].City_out, primeSource, bestD, cities, distance, inOut, distances, inOutA, distancesA, iteration + 1, memo6, mask | (1<<k), 2*k+1, larg, visto);
+            Hamilton(arestas - 1, ligs, Cities, ligs[k].City_out, primeSource, bestD, cities, distance, inOut, distances, inOutA, distancesA, iteration + 1, memo6);
         } else exit(0);
         
 

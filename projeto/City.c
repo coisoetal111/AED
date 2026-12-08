@@ -10,8 +10,8 @@ struct City{
 };
 
 /*Contrutor e destruidor*/
-City Create_City(int x, int y, int city_number, int cluster_root){
-    City *c = (City) malloc(sizeof(City));
+City *Create_City(int x, int y, int city_number, int cluster_root){
+    City *c = (City *) malloc(sizeof(City));
     if(c == NULL) exit(0);
 
     c->x = x;
