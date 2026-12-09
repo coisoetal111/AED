@@ -11,6 +11,7 @@
  ******************************************************************************/
 #include <stdlib.h>
 #include <math.h> 
+#include <float.h>
 #include "tasks.h" 
 #include "mst.h"
 #include "Ciclo.h"
@@ -363,7 +364,7 @@ int Task5(CityMap Cities, Cluster clusters, Connect ligs,  FILE *results){
  *    Nada
  */
 void Task6(FILE *quests, FILE *results, Connect ligs, CityMap Cities, Cluster clusters,int cities, int arestas){
-    int Source;
+    int Source = 0;
     if(fscanf(quests, " %d", &Source) != 1 || Source < 1 || Source > cities){
         fprintf(results, "Task6 %d -2\n\n", Source);
         return;
@@ -392,10 +393,19 @@ void Task6(FILE *quests, FILE *results, Connect ligs, CityMap Cities, Cluster cl
     double *distancesA = malloc((arestas * 2 + 2) * sizeof(double));
     if(distances == NULL  || distancesA == NULL) exit(0);
 
+    int larg = 2 * arestas + 1;
+    double *nononoyoualreadyexist = NULL;
+    if(arestas <= 17){      // até 17 arestas o nononoyoualreadyexist ocupa ~37 MB
+    size_t tam = ((size_t)1 << arestas) * larg;
+    nononoyoualreadyexist = malloc(tam * sizeof(double));
+    if(nononoyoualreadyexist == NULL) exit(0);
+    for(size_t i = 0; i < tam; i++) nononoyoualreadyexist[i] = DBL_MAX;
+    }
+
     //calcular já uma distância boa de inicio para cortar trabalho depois
     double bestD = GreedyPath(ligs, Source, Source, Cities, 0, inOut, distances, 0);
 
-    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, 0, inOut, distances, inOutA, distancesA, 0);
+    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, 0, inOut, distances, inOutA, distancesA, 0, 0, 2*arestas, larg, nononoyoualreadyexist);
 
     fprintf(results, "Task6 %.2f\n", bestD);
     for(int i = 0; inOut[i][0] != -1; i++) fprintf(results, "%d %d %.2f\n", inOut[i][0], inOut[i][1], distances[i]);
@@ -410,6 +420,7 @@ void Task6(FILE *quests, FILE *results, Connect ligs, CityMap Cities, Cluster cl
     free(inOut);
     free(distances);
     free(distancesA);
+    free(nononoyoualreadyexist);
     return;
 
 }

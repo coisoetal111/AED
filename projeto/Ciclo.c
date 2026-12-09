@@ -17,9 +17,15 @@ void UpdateBestPath(int **inOut, double *distances, int **inOutA, double *distan
   }
 }
 
-int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSource, double *bestD, double distance, int **inOut, double* distances, int **inOutA, double* distancesA, int iteration){
+int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSource, double *bestD, double distance, int **inOut, double* distances, int **inOutA, double* distancesA, int iteration, int mask, int idx, int larg, double *nononoyoualreadyexist){
     double distA;
     if(distance >= *bestD) return 0;
+
+    if(nononoyoualreadyexist != NULL){
+    long long s = (long long)mask * larg + idx;
+    if(distance >= nononoyoualreadyexist[s]) return 0;
+    nononoyoualreadyexist[s] = distance;
+    }
 
 
     if(arestas == 0){
@@ -64,26 +70,26 @@ int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSou
                 inOutA[iteration + 1][0] = city_out;
                 inOutA[iteration + 1][1] = city_in;
                 distancesA[iteration + 1] = city_dist;
-                Hamilton(arestas - 1, ligs, Cities, city_in, primeSource, bestD, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2);
+                Hamilton(arestas - 1, ligs, Cities, city_in, primeSource, bestD, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2, mask | (1 << k), 2*k, larg, nononoyoualreadyexist);
             
                 inOutA[iteration][1] = city_in;
                 distancesA[iteration] = dist(Cities, Source - 1, city_in - 1);
                 inOutA[iteration + 1][0] = city_in;
                 inOutA[iteration + 1][1] = city_out;
                 distancesA[iteration + 1] = city_dist;
-                Hamilton(arestas - 1, ligs, Cities, city_out, primeSource, bestD, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2);
+                Hamilton(arestas - 1, ligs, Cities, city_out, primeSource, bestD, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2, mask | (1 << k), 2*k + 1, larg, nononoyoualreadyexist);
             }else if(Source == city_out && Source != city_in){
                 inOutA[iteration][0] = city_out;
                 inOutA[iteration][1] = city_in;
                 distancesA[iteration] = city_dist;
-                Hamilton(arestas - 1, ligs, Cities, city_in, primeSource, bestD, distance, inOut, distances, inOutA, distancesA, iteration + 1);
+                Hamilton(arestas - 1, ligs, Cities, city_in, primeSource, bestD, distance, inOut, distances, inOutA, distancesA, iteration + 1, mask | (1 << k), 2*k, larg, nononoyoualreadyexist);
                 // Fzr a opção de ir á City_in nunca dá um resultado melhor logo não é necessário fazê-lo
             }else if(Source != city_out && Source == city_in){
                 // Fzr a opção de ir á City_out nunca dá um resultado melhor logo não é necessário fazê-lo    
                 inOutA[iteration][0] = city_in;
                 inOutA[iteration][1] = city_out;
                 distancesA[iteration] = city_dist;
-                Hamilton(arestas - 1, ligs, Cities, city_out, primeSource, bestD, distance, inOut, distances, inOutA, distancesA, iteration + 1);
+                Hamilton(arestas - 1, ligs, Cities, city_out, primeSource, bestD, distance, inOut, distances, inOutA, distancesA, iteration + 1, mask | (1 << k), 2*k + 1, larg, nononoyoualreadyexist);
             }else{
                 exit(0);
             }
