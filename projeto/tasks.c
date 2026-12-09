@@ -378,8 +378,13 @@ void Task6(FILE *quests, FILE *results, Connect ligs, CityMap Cities, Cluster cl
     
     
     if(arestas == 0) arestas = BuildMST(Cities, clusters, ligs);
-    //alocar espaço para as ligações. 2*arestas + 2 porque cada aresta tem dois pontos
-    //mais 1 para o ponto inicial mais outro para marcar o fim (-1)
+
+
+    //////////////////////////////ALOCAR ESPAÇO PARA AS LIGAÇÕES//////////////////////////////////// 
+    /* 
+    *   2*arestas + 2 porque cada aresta tem dois pontos
+    *   mais 1 para o ponto inicial mais outro para marcar o fim (-1)
+    */
     int **inOutA = malloc((arestas * 2 + 2) * sizeof(int*));
     int **inOut = malloc((arestas * 2 + 2) * sizeof(int*));
     if(inOutA == NULL || inOut == NULL) exit(0);
@@ -392,15 +397,29 @@ void Task6(FILE *quests, FILE *results, Connect ligs, CityMap Cities, Cluster cl
     double *distances = malloc((arestas * 2 + 2) * sizeof(double));
     double *distancesA = malloc((arestas * 2 + 2) * sizeof(double));
     if(distances == NULL  || distancesA == NULL) exit(0);
+    //////////////////////////////////////////////////////////////////////////////////////////////////
 
-    int larg = 2 * arestas + 1;
-    double *nononoyoualreadyexist = NULL;
-    if(arestas <= 17){      // até 17 arestas o nononoyoualreadyexist ocupa ~37 MB
-    size_t tam = ((size_t)1 << arestas) * larg;
+    /////////////////////INICIALIZAÇÃO DAS VARIÁVEIS NECESSÁRIAS PARA A BITMASK///////////////////////
+    //A bitmask está explicada na função Hamilton
+
+    int larg = 2 * arestas + 1; /*número máximo que o idx pode ter, 
+    2 pontas por cada aresta mais cidade inicial*/
+
+    //Só se usa a bitmask se o mapa tiver menos que 18 arestas devido á sua complexidade espacial
+    //(apesar do professor ter dito que o máximo seria 16 clusters -> 15 arestas)
+    double *nononoyoualreadyexist = NULL; //nome fácil de escrever e memorizar ("seen" já estava ocupado)
+    if(arestas <= 17){
+    /*
+    * Precisamos de array com posições suficientes para guardar todas as combinações de idx com mask
+    *logo o array tem de ter tamanho = valormax(idx)*valormax(mask)= 2^arestas*larg
+    */
+    long long tam = ((long long)1 << arestas /*2^arestas*/) * larg;
     nononoyoualreadyexist = malloc(tam * sizeof(double));
     if(nononoyoualreadyexist == NULL) exit(0);
-    for(size_t i = 0; i < tam; i++) nononoyoualreadyexist[i] = DBL_MAX;
+    //vai ser usado para guardar minimos portanto inicializa-se com o valor máximo
+    for(long long i = 0; i < tam; i++) nononoyoualreadyexist[i] = DBL_MAX;
     }
+    ///////////////////////////////////////////////////////////////////////////////////////////////////
 
     //calcular já uma distância boa de inicio para cortar trabalho depois
     double bestD = GreedyPath(ligs, Source, Source, Cities, 0, inOut, distances, 0);
