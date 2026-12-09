@@ -5,11 +5,11 @@
 #include "Cluster.h"
 #include "Connect.h"
 
-void Task1(int cluster_counter, FILE *results);
-void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE *results);
-void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results, int cluster_counter);
-void Task4(FILE *quests, City *Cities, int cities, int *clusters, FILE *results, int cluster_counter, int *memo4);
-int  Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *results, Connect *ligs);
-void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, int arestas, double **memo6);
+void Task1(Cluster clusters, FILE *results);
+void Task2(Cluster clusters, FILE *results);
+void Task3(FILE *quests, CityMap Cities, Cluster clusters, FILE *results);
+void Task4(FILE *quests,  CityMap Cities, Cluster clusters, int *memo4, FILE *results);
+int  Task5(CityMap Cities, Cluster clusters, Connect ligs,  FILE *results);
+void Task6(int Source, Connect ligs, CityMap Cities, Cluster clusters, int arestas, double **memo6, FILE *results);
 
 #endif

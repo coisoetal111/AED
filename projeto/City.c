@@ -1,7 +1,7 @@
-#include <stdlib.h> 
-#include <math.h>
+#include <stdlib.h>
 #include "City.h"
 
+/* A tua struct original, intacta */
 struct City{
     int x;
     int y;
@@ -9,50 +9,59 @@ struct City{
     int cluster_root;
 };
 
-/*Contrutor e destruidor*/
-City *Create_City(int x, int y, int city_number, int cluster_root){
-    City *c = (City *) malloc(sizeof(City));
+/* O contentor opaco que guarda o bloco contíguo de structs City */
+struct Cities{
+    struct City *list;
+    int total;
+};
+
+/* Construtor e Destruidor */
+CityMap Create_Cities(int num_cities){
+    CityMap c = (CityMap) malloc(sizeof(struct Cities));
     if(c == NULL) exit(0);
 
-    c->x = x;
-    c->y= y;
-    c->city_number = city_number;
-    c->cluster_root = cluster_root;
+    c->list = (struct City *) calloc(num_cities, sizeof(struct City));
+    if(c->list == NULL){
+        free(c);
+        exit(0);
+    }
+    c->total = num_cities;
 
     return c;
 }
-void Destroy_City(City *c){
+
+void Destroy_Cities(CityMap c){
+    if(c == NULL) return;
+    free(c->list);
     free(c);
 }
 
-//setters e getters
-int  City_Getx(City *c){return c->x;}
-int  City_Gety(City *c){return c->y;}
-int  City_Getnumber(City *c){return c->city_number;}
-int  City_Getcluster_root(City *c){return c->cluster_root;}
+/* Getters */
+int City_Getx(CityMap c, int idx){ return c->list[idx].x; }
+int City_Gety(CityMap c, int idx){ return c->list[idx].y; }
+int City_GetNumber(CityMap c, int idx){ return c->list[idx].city_number; }
+int City_GetCluster_root(CityMap c, int idx){ return c->list[idx].cluster_root; }
+int City_Total(CityMap c){ return c->total; }
 
-void City_Setx(City *Cities, int x, int X_max);
-void City_Sety(City *Cities, int y, int Y_max);
-void City_Setnumber(City *Cities, int num);
-void City_Setcluster_root(City *Cities, int *clusters);
-
-
-double dist(const City *a, const City *b){
-    long long dx = a->x - b->x;
-    long long dy = a->y - b->y;
-    return sqrt((double)(dx*dx + dy*dy));
-}
-
-void CityMan(FILE* map, City *Cities, int cities, int X_max, int Y_max, int* clusters){
+/* Inicialização em lote a partir do ficheiro .position */
+void City_Read_FILE(FILE *position, CityMap c, int X_max, int Y_max, Cluster cl){
+    /*
+     *por segurança int cities do main não argumento pq teoricamente para 
+     *a TAD é preciso que ela propria saiba o seu tamanho
+     */
+    int cities = c->total;
     int num, x, y;
+
     for(int i = 0; i < cities; i++){
-        if(fscanf(map, "%d %d %d", &num, &x, &y) != 3) exit(0);
-        if(num < 1 || num > cities || x <= 0 || y <= 0 || x > X_max || y > Y_max) exit(0);
-        Cities[i].city_number = num;
-        Cities[i].x = x;
-        Cities[i].y = y;
-        Cities[i].cluster_root = clusters[i];
+        if(fscanf(position, "%d %d %d", &num, &x, &y) != 3) exit(0);
+        if(num < 1 || num > cities || x <= 0 || x > X_max || y <= 0 || y > Y_max) exit(0);
+
+        /* Garante que não há cidades duplicadas (calloc inicializou city_number a 0) */
+        if(c->list[num - 1].city_number != 0) exit(0);
+
+        c->list[i].city_number = num;
+        c->list[i].x = x;
+        c->list[i].y = y;
+        c->list[i].cluster_root = Cluster_GetRoot(cl, num - 1);
     }
-    
-    return;
 }

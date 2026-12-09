@@ -12,7 +12,7 @@
 #include <stdlib.h>
 #include <math.h> 
 #include "tasks.h" 
-#include "Prim.h"
+#include "mst.h"
 #include "Ciclo.h"
 
 /*
@@ -33,10 +33,9 @@
  *  Valor que retorna:
  *    Nada.
  */
-void Task1(int cluster_counter, FILE* results){
+void Task1(Cluster clusters, FILE *results){
 
-    fprintf(results, "Task1 %d\n\n", cluster_counter);
-    
+    fprintf(results, "Task1 %d\n\n", Cluster_Total(clusters));
     return; 
 }
 
@@ -65,7 +64,9 @@ void Task1(int cluster_counter, FILE* results){
  *    Nada.
  */
 
-void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE* results){
+void Task2(Cluster clusters, FILE *results){
+    int cluster_counter = Cluster_Total(clusters);
+    int cities = Cluster_TotalCities(clusters);
 
     fprintf(results, "Task2 %d", cluster_counter);
     if(cluster_counter == cities){ 
@@ -75,11 +76,12 @@ void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE* resu
     }
     int j = 0;
     for(int i = 0; i < cities; i++){
-        if(SortedCities[i].cluster_root != j){
-            j = SortedCities[i].cluster_root;
+        int root = Cluster_GetSortedClusterRoot(clusters, i);
+        if(root != j){
+            j = root;
             fprintf(results, "\nCluster:");
         }
-        fprintf(results, " %d", SortedCities[i].city_number);
+        fprintf(results, " %d", Cluster_GetSortedCityNumber(clusters, i));
     }
     fprintf(results, "\n\n");
 
@@ -98,8 +100,8 @@ void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE* resu
  *    Tipo File que guarda o ficheiro .quests:
  *    FILE* quests
  * 
- *    City que guarda as cidades:
- *    City *Cities
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
  *
  *    Inteiro com o numero de cidades:
  *    int cities
@@ -116,11 +118,13 @@ void Task2(SortedCity *SortedCities, int cluster_counter, int cities, FILE* resu
  *  Valor que retorna:
  *    Nada.
  */
-void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results, int cluster_counter){
-    
+void Task3(FILE *quests, CityMap Cities, Cluster clusters, FILE *results){
     int city_ref, cluster_ref;
     long long best_distance = -1; //nao existe ainda nao foi encontrado
     int closest_city = -2; //mesmo motivo que acima mas caso tudo pertença ao mesmo cluster ja temos que é -2 como pedido
+    int cities = City_Total(Cities);
+    int cluster_counter = Cluster_Total(clusters);
+
     if(fscanf(quests, " %d", &city_ref) != 1) exit(0);
 
     /*
@@ -131,19 +135,21 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
     fprintf(results, "Task3 %d -2\n\n", city_ref); 
     return;
     }
-    if(city_ref >= 1 && city_ref <= cities){ 
-        cluster_ref = clusters[city_ref - 1];
-        for(int i = 0; i < cities;i++){
-            if(clusters[i] == cluster_ref) continue;
-            long long dy = Cities[city_ref -1].y - Cities[i].y; 
-            long long dx = Cities[city_ref -1].x - Cities[i].x;
+
+    cluster_ref = Cluster_GetRoot(clusters, city_ref - 1);
+    int ref_x = City_Getx(Cities, city_ref - 1);
+    int ref_y = City_Gety(Cities, city_ref - 1);
+
+    for(int i = 0; i < cities;i++){
+        if(Cluster_GetRoot(clusters, i) == cluster_ref) continue;
+        long long dy = (long long) ref_y - City_Gety(Cities, i); 
+        long long dx = (long long) ref_x - City_Getx(Cities, i);
             long long distance = (dy*dy)+(dx*dx);
             if(best_distance == -1 || distance < best_distance){ //primeira vez ou comparando
             best_distance = distance;
-            closest_city = Cities[i].city_number;
+            closest_city = City_GetNumber(Cities, i);
             }
         }
-    }
     
     fprintf(results, "Task3 %d %d\n\n", city_ref, closest_city);
 }
@@ -188,8 +194,8 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
  *    Tipo File que guarda o ficheiro .quests:
  *    FILE* quests
  * 
- *    City que guarda as cidades:
- *    City *Cities
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
  *
  *    Inteiro com o numero de cidades:
  *    int cities
@@ -209,9 +215,11 @@ void Task3(FILE *quests, City *Cities, int cities, int *clusters, FILE *results,
  *  Valor que retorna:
  *    Nada.
  */
-void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results, int cluster_counter, int *memo4){
+void Task4(FILE *quests,  CityMap Cities, Cluster clusters, int *memo4, FILE *results){
     int city_ref, cluster_ref, k = 0, x = 0, closest_city_cluster = -2;
     long long best_distance_cluster = -1;
+    int cities = City_Total(Cities);
+    int cluster_counter = Cluster_Total(clusters);
     
     if(fscanf(quests, " %d", &city_ref) != 1) exit(0);
 
@@ -223,7 +231,7 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
     fprintf(results, "Task4 %d -2\n\n", city_ref); 
     return;
     }
-    cluster_ref = clusters[city_ref -1];
+    cluster_ref = Cluster_GetRoot(clusters, city_ref -1);
 
    /*
     *  Procura na memoria se já existe a resposta pertendida
@@ -242,19 +250,23 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
     */
     int* inside_cities = malloc(cities * sizeof(int));
     int* outside_cities = malloc(cities * sizeof(int));
+    if(inside_cities == NULL || outside_cities == NULL) exit(0);
+
     for(int i = 0; i < cities; i++){ 
-        if(clusters[i] != cluster_ref) outside_cities[k++] = i;
+        if(Cluster_GetRoot(clusters, i) != cluster_ref) outside_cities[k++] = i;
         else  inside_cities[x++] = i;
     }
     
-    for(int i = 0; i < x; i++){        
+    for(int i = 0; i < x; i++){
+        int in_y = City_Gety(Cities, inside_cities[i]);
+        int in_x = City_Getx(Cities, inside_cities[i]);        
         for(int j = 0; j < k; j++){
-            long long dy = Cities[inside_cities[i]].y - Cities[outside_cities[j]].y; 
-            long long dx = Cities[inside_cities[i]].x - Cities[outside_cities[j]].x;
+            long long dy = (long long) in_y - City_Gety(Cities, outside_cities[j]); 
+            long long dx = (long long) in_x - City_Getx(Cities, outside_cities[j]); 
             long long distance_cluster = (dy*dy)+(dx*dx);
-            if(best_distance_cluster == -1 || distance_cluster < best_distance_cluster || (distance_cluster == best_distance_cluster && Cities[outside_cities[j]].city_number < closest_city_cluster)){
+            if(best_distance_cluster == -1 || distance_cluster < best_distance_cluster || (distance_cluster == best_distance_cluster && City_GetNumber(Cities, outside_cities[j]) < closest_city_cluster)){
                 best_distance_cluster = distance_cluster;
-                closest_city_cluster = Cities[outside_cities[j]].city_number;
+                closest_city_cluster = City_GetNumber(Cities, outside_cities[j]);
             }
         }
     
@@ -297,40 +309,27 @@ void Task4(FILE* quests, City *Cities, int cities, int *clusters, FILE* results,
  *    Inteiro que guarda as ligações necessárias para criar a árvore
  *    int m
  */
-int Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *results, Connect *ligs) {
-    if(cluster_counter == 1){
-    fprintf(results, "Task5 0.00\n\n"); 
-    return 0;
-    }  
-  int *p = malloc(cities * sizeof(int));
-  long long *w = malloc(cities * sizeof(long long));
-  if (p == NULL || w == NULL) exit(0);
-
-  prim(Cities, cities, cluster, p, w);
-
-  // guardar só as ligações que unem clusters diferentes
-  int m = 0;
-  double total = 0;
-  for (int i = 0; i < cities; i++) {
-    if (p[i] != -1 && cluster[i] != cluster[p[i]]) {
-      int u = i + 1, v = p[i] + 1;
-      ligs[m].City_in  = u < v ? u : v;
-      ligs[m].City_out = u < v ? v : u;
-      ligs[m].distance = sqrt((double)w[i]);
-      ligs[m].seen = 0;
-      total += ligs[m].distance;
-      m++;
+int Task5(CityMap Cities, Cluster clusters, Connect ligs,  FILE *results){
+    if(Cluster_Total(clusters) == 1){
+        fprintf(results, "Task5 0.00\n\n");
+        return 0;
     }
-  }
-  ligs[m].seen = -1; //fim da lista. this will be important in the future ＞﹏＜
-  qsort(ligs, m, sizeof(Connect), cmpConnect);
+    ////////////////////////////////////////
+    int arestas = BuildMST(Cities, clusters, ligs);
 
-  fprintf(results, "Task5 %.2f\n", total);
-  for (int j = 0; j < m; j++) fprintf(results, "%d %d %.2f\n", ligs[j].City_in, ligs[j].City_out, ligs[j].distance);
-  fprintf(results, "\n");
-  free(p);
-  free(w);
-  return m; //retornar n de arestas. this will be important in the future ＞﹏＜
+    // Imprime (quer tenha sido calculada agora ou reaproveitada da memória)
+    double total = 0;
+    for(int j = 0; j < arestas; j++){
+    total += Connect_GetDist(ligs, j);
+    }
+    /////////////////////////////////////////////////////////////////////////////////
+    fprintf(results, "Task5 %.2f\n", total);
+    for(int j = 0; j < arestas; j++){
+        fprintf(results, "%d %d %.2f\n", Connect_GetIn(ligs, j), Connect_GetOut(ligs, j), Connect_GetDist(ligs, j));
+    }
+    fprintf(results, "\n");
+
+  return arestas; //retornar n de arestas. this will be important in the future ＞﹏＜
 }
 
 /*
@@ -363,23 +362,27 @@ int Task5(City *Cities, int cities, int *cluster, int cluster_counter, FILE *res
  *  Valor que retorna:
  *    Nada
  */
-void Task6(FILE *results, int Source, Connect *ligs, City *Cities, int cities, int arestas, double **memo6) {
-    
+void Task6(int Source, Connect ligs, CityMap Cities, Cluster clusters, int arestas, double **memo6, FILE *results){
+    if(arestas == 0) arestas = BuildMST(Cities, clusters, ligs);
     //alocar espaço para as ligações. 2*arestas + 2 porque cada aresta tem dois pontos
     //mais 1 para o ponto inicial mais outro para marcar o fim (-1)
     int **inOutA = malloc((arestas * 2 + 2) * sizeof(int*));
     int **inOut = malloc((arestas * 2 + 2) * sizeof(int*));
-    for (int i = 0; i < (arestas * 2 + 2); i++) {
+    if(inOutA == NULL || inOut == NULL) exit(0);
+    
+    for(int i = 0; i < (arestas * 2 + 2); i++){
         inOut[i] = malloc(2 * sizeof(int));
         inOutA[i] = malloc(2 * sizeof(int));
+        if(inOut[i] == NULL || inOutA[i] == NULL) exit(0);
     }
     double *distances = malloc((arestas * 2 + 2) * sizeof(double));
     double *distancesA = malloc((arestas * 2 + 2) * sizeof(double));
+    if(distances == NULL  || distancesA == NULL) exit(0);
 
     //calcular já uma distância boa de inicio para cortar trabalho depois
-    double bestD = GreedyPath(ligs, Source, Source, Cities, cities, 0, inOut, distances, 0, memo6);
+    double bestD = GreedyPath(ligs, Source, Source, Cities, 0, inOut, distances, 0, memo6);
 
-    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, cities, 0, inOut, distances, inOutA, distancesA, 0, memo6);
+    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, 0, inOut, distances, inOutA, distancesA, 0, memo6);
 
     fprintf(results, "Task6 %.2f\n", bestD);
     for(int i = 0; inOut[i][0] != -1; i++) fprintf(results, "%d %d %.2f\n", inOut[i][0], inOut[i][1], distances[i]);

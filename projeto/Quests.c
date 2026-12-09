@@ -14,24 +14,16 @@
  * 
  *    Tipo File que guarda o ficheiro .quests:
  *    FILE* quests
- *    
- *    Struct SortedCity que guarda as cidades ordenadas por cluster:
- *    SortedCity *SortedCities
- * 
- *    Inteiro com o numero de clusters existentes:
- *    int cluster_counter
  *
- *    Inteiro com o numero de cidades:
- *    int cities
  * 
  *    Array de inteiros de raizes das respetivas cidades
- *    int *clusters
+ *    Cluster clusters
  *    
- *    City que guarda as cidades:
- *    City *Cities
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
  * 
  *    Struct Connect que guarda as ligações:
- *    Connect *ligs
+ *    Connect ligs
  * 
  *    Array para guardar distâncias já calculadas
  *    int *memo4
@@ -40,28 +32,29 @@
  *  Valor que retorna:
  *    Nada.
  */
-void QuestsMan(FILE* results, FILE* quests, SortedCity *SortedCities, int cluster_counter, int cities, int* clusters, City *Cities, Connect *ligs, int *memo4, double **memo6){
+void QuestsMan(FILE *results, FILE *quests, Cluster clusters, CityMap Cities, Connect ligs, int *memo4, double **memo6){
     int h, quest = 0, arestas = 0, Source = 0;
+    int cities = City_Total(Cities);
     while ((fscanf(quests, " Task%d", &quest) == 1)){
         switch (quest){
             case 1:
-                Task1(cluster_counter, results);
+                Task1(clusters, results);
                 break;
             case 2:
-                 Task2(SortedCities, cluster_counter, cities, results);
+                 Task2(clusters, results);
                  break;
             case 3:
-                Task3(quests, Cities, cities, clusters, results, cluster_counter);
+                Task3(quests, Cities, clusters, results);
                 break;
             case 4:
-                Task4(quests, Cities, cities, clusters, results, cluster_counter, memo4);
+                Task4(quests, Cities, clusters, memo4, results);
                 break;
             case 5:
-                arestas = Task5(Cities, cities, clusters, cluster_counter, results, ligs);
+                arestas = Task5(Cities, clusters, ligs, results);
                 break;
             case 6:
                 if((fscanf(quests, " %d", &Source) == 1) && arestas > 0 && Source >= 1 && Source <= cities)
-                    Task6(results, Source, ligs, Cities, cities, arestas, memo6);
+                    Task6(Source, ligs, Cities, clusters, arestas, memo6, results);
                 else fprintf(results, "Task6 %d -2\n\n", Source);
                 break;
         }
