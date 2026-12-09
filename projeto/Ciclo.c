@@ -35,7 +35,7 @@ int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSou
     /*
     *  PARTE CRUCIAL
     *  
-    *  De modo a conseguir passar nos testes de performance temporal tivemos a necessidade de implemntar
+    *  De modo a conseguir passar nos testes de performance temporal tivemos a necessidade de implementar
     * uma bitmask de modo a poder cortar ainda mais caminhos do que já cortavamos com simplesmente o bestD.
     * 
     * A int mask funciona como uma serie de interreptores, cada bit representa uma aresta da mst.
@@ -65,7 +65,7 @@ int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSou
     * 
     * Fica aqui, deste modo, registado o nosso pedido de desculpas formal por usar algoritmos fora do que o professor lecionou
     * (apesar de nunca ter sido proíbido fica sempre aquele sentimento de culpa)
-    * Ass. Diogo Pinto || Ass.
+    * Ass. Diogo Pinto || Ass. Rodrigo Torres (P.S. O meu colega forçou me a assinar isto tenho medo deste codigo professor (eu nao fiz a task6) livreme disto no meu teste!! >_<)
     * ☆*: .｡. o(≧▽≦)o .｡.:*☆
     * 
     */
