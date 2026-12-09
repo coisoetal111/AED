@@ -3,8 +3,8 @@ CFLAGS = -Wall -std=c99 -O3
 LDFLAGS = -lm
 TARGET = healkristin
 
-SRCS = healkristin.c Files.c City.c Cluster.c Connect.c Prim.c Ciclo.c tasks.c Quests.c
-HDRS = Files.h City.h Cluster.h Connect.h Prim.h Ciclo.h tasks.h Quests.h
+SRCS = healkristin.c Files.c City.c Cluster.c Connect.c mst.c Ciclo.c tasks.c Quests.c
+HDRS = Files.h City.h Cluster.h Connect.h mst.h Ciclo.h tasks.h Quests.h
 OBJS = $(SRCS:.c=.o)
 
 all: $(TARGET)

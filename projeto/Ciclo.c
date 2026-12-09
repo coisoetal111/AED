@@ -17,7 +17,7 @@ void UpdateBestPath(int **inOut, double *distances, int **inOutA, double *distan
   }
 }
 
-int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSource, double *bestD, double distance, int **inOut, double* distances, int **inOutA, double* distancesA, int iteration, double **memo6){
+int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSource, double *bestD, double distance, int **inOut, double* distances, int **inOutA, double* distancesA, int iteration){
     double distA;
     if(distance >= *bestD) return 0;
 
@@ -64,26 +64,26 @@ int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSou
                 inOutA[iteration + 1][0] = city_out;
                 inOutA[iteration + 1][1] = city_in;
                 distancesA[iteration + 1] = city_dist;
-                Hamilton(arestas - 1, ligs, Cities, city_in, primeSource, bestD, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2, memo6);
+                Hamilton(arestas - 1, ligs, Cities, city_in, primeSource, bestD, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2);
             
                 inOutA[iteration][1] = city_in;
-                distancesA[iteration] = (memo6[Source - 1][city_in - 1] != 0) ? memo6[Source - 1][city_in - 1] : dist(Cities, Source - 1, city_in - 1);
+                distancesA[iteration] = dist(Cities, Source - 1, city_in - 1);
                 inOutA[iteration + 1][0] = city_in;
                 inOutA[iteration + 1][1] = city_out;
                 distancesA[iteration + 1] = city_dist;
-                Hamilton(arestas - 1, ligs, Cities, city_out, primeSource, bestD, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2, memo6);
+                Hamilton(arestas - 1, ligs, Cities, city_out, primeSource, bestD, distance + distancesA[iteration], inOut, distances, inOutA, distancesA, iteration + 2);
             }else if(Source == city_out && Source != city_in){
                 inOutA[iteration][0] = city_out;
                 inOutA[iteration][1] = city_in;
                 distancesA[iteration] = city_dist;
-                Hamilton(arestas - 1, ligs, Cities, city_in, primeSource, bestD, distance, inOut, distances, inOutA, distancesA, iteration + 1, memo6);
+                Hamilton(arestas - 1, ligs, Cities, city_in, primeSource, bestD, distance, inOut, distances, inOutA, distancesA, iteration + 1);
                 // Fzr a opção de ir á City_in nunca dá um resultado melhor logo não é necessário fazê-lo
             }else if(Source != city_out && Source == city_in){
                 // Fzr a opção de ir á City_out nunca dá um resultado melhor logo não é necessário fazê-lo    
                 inOutA[iteration][0] = city_in;
                 inOutA[iteration][1] = city_out;
                 distancesA[iteration] = city_dist;
-                Hamilton(arestas - 1, ligs, Cities, city_out, primeSource, bestD, distance, inOut, distances, inOutA, distancesA, iteration + 1, memo6);
+                Hamilton(arestas - 1, ligs, Cities, city_out, primeSource, bestD, distance, inOut, distances, inOutA, distancesA, iteration + 1);
             }else{
                 exit(0);
             }
@@ -93,7 +93,7 @@ int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSou
     return 0;
 }
 
-double GreedyPath(Connect ligs, int Source, int primeSource, CityMap Cities, double distance, int **inOut, double* distances, int iteration, double **memo6) {
+double GreedyPath(Connect ligs, int Source, int primeSource, CityMap Cities, double distance, int **inOut, double* distances, int iteration) {
     int total_ligs = Connect_Total(ligs);
     int all_seen = 1;
     int i;
@@ -127,26 +127,17 @@ double GreedyPath(Connect ligs, int Source, int primeSource, CityMap Cities, dou
         int city_out = Connect_GetOut(ligs, k);
         int seen  = Connect_IsSeen(ligs, k);
 
-        if (memo6[Source - 1][city_in - 1] != 0) {
-            h = memo6[Source - 1][city_in - 1];
-        } else {
-            h = dist(Cities, Source - 1, city_in - 1);
-            memo6[Source - 1][city_in - 1] = h;
-            memo6[city_in - 1][Source - 1] = h;
-        }
+        
+        h = dist(Cities, Source - 1, city_in - 1);
+        
         if (h < bestD && seen == 0) {
             bestD = h;
             out = k;
             inBetween = city_in;
         }
 
-        if (memo6[Source - 1][city_out - 1] != 0) {
-            h = memo6[Source - 1][city_out - 1];
-        } else {
-            h = dist(Cities, Source - 1, city_out - 1);
-            memo6[Source - 1][city_out - 1] = h;
-            memo6[city_out - 1][Source - 1] = h;
-        }
+        
+        h = dist(Cities, Source - 1, city_out - 1);
         if (h < bestD && seen == 0) {
             bestD = h;
             out = k;
@@ -168,11 +159,8 @@ double GreedyPath(Connect ligs, int Source, int primeSource, CityMap Cities, dou
 
     inOut[iteration][0] = inBetween;
     inOut[iteration][1] = nextSource;
-    /*
-     *sugestao usar Connect_GetDist(ligs, out); na linha 176 pq pelo que entendi do teu codigo esta a
-     *calcular algo que ja sabiamos o valor por ser euclediano.
-     */
-    distances[iteration] = dist(Cities, inBetween - 1, nextSource - 1); 
+   
+    distances[iteration] = Connect_GetDist(ligs, out);
 
-    return GreedyPath(ligs, nextSource, primeSource, Cities, distance + bestD, inOut, distances, iteration, memo6);
+    return GreedyPath(ligs, nextSource, primeSource, Cities, distance + bestD, inOut, distances, iteration + 1);
 }

@@ -362,7 +362,20 @@ int Task5(CityMap Cities, Cluster clusters, Connect ligs,  FILE *results){
  *  Valor que retorna:
  *    Nada
  */
-void Task6(int Source, Connect ligs, CityMap Cities, Cluster clusters, int arestas, double **memo6, FILE *results){
+void Task6(FILE *quests, FILE *results, Connect ligs, CityMap Cities, Cluster clusters,int cities, int arestas){
+    int Source;
+    if(fscanf(quests, " %d", &Source) != 1 || Source < 1 || Source > cities){
+        fprintf(results, "Task6 %d -2\n\n", Source);
+        return;
+    }
+
+    if(Cluster_Total(clusters) == 1){
+        fprintf(results, "Task6 0.00\n\n");
+        return;
+    }
+    
+    
+    
     if(arestas == 0) arestas = BuildMST(Cities, clusters, ligs);
     //alocar espaço para as ligações. 2*arestas + 2 porque cada aresta tem dois pontos
     //mais 1 para o ponto inicial mais outro para marcar o fim (-1)
@@ -380,9 +393,9 @@ void Task6(int Source, Connect ligs, CityMap Cities, Cluster clusters, int arest
     if(distances == NULL  || distancesA == NULL) exit(0);
 
     //calcular já uma distância boa de inicio para cortar trabalho depois
-    double bestD = GreedyPath(ligs, Source, Source, Cities, 0, inOut, distances, 0, memo6);
+    double bestD = GreedyPath(ligs, Source, Source, Cities, 0, inOut, distances, 0);
 
-    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, 0, inOut, distances, inOutA, distancesA, 0, memo6);
+    Hamilton(arestas, ligs, Cities, Source, Source, &bestD, 0, inOut, distances, inOutA, distancesA, 0);
 
     fprintf(results, "Task6 %.2f\n", bestD);
     for(int i = 0; inOut[i][0] != -1; i++) fprintf(results, "%d %d %.2f\n", inOut[i][0], inOut[i][1], distances[i]);

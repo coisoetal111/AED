@@ -48,18 +48,12 @@ int main(int argc, char **argv){
     int *memo4 = calloc(cities, sizeof(int));
     if(memo4 == NULL) exit(0);
 
-    double **memo6 = calloc(cities, sizeof(double));
-    if(memo6 == NULL) exit(0);
-    for (int i = 0; i < cities; i++) {
-        memo6[i] = calloc(cities, sizeof(double));
-        if(memo6[i] == NULL) exit(0);
-    }
 
     Connect ligs = Create_Connections(cities);
 
     results = fopen(filenameResult, "w");
     if(results == NULL) exit(0);
-    QuestsMan(results, quests, clusters, Cities, ligs, memo4, memo6);
+    QuestsMan(results, quests, clusters, Cities, ligs, memo4);
 
     fclose(map);
     fclose(quests);
@@ -69,10 +63,6 @@ int main(int argc, char **argv){
     Destroy_Cities(Cities);
     Destroy_Connections(ligs);
     free(memo4);
-    for (int i = 0; i < cities; i++) {
-        free(memo6[i]);
-    }
-    free(memo6);
     
     return 0;
  

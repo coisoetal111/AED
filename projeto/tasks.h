@@ -10,6 +10,6 @@ void Task2(Cluster clusters, FILE *results);
 void Task3(FILE *quests, CityMap Cities, Cluster clusters, FILE *results);
 void Task4(FILE *quests,  CityMap Cities, Cluster clusters, int *memo4, FILE *results);
 int  Task5(CityMap Cities, Cluster clusters, Connect ligs,  FILE *results);
-void Task6(int Source, Connect ligs, CityMap Cities, Cluster clusters, int arestas, double **memo6, FILE *results);
+void Task6(FILE *quests, FILE *results, Connect ligs, CityMap Cities, Cluster clusters,int cities, int arestas);
 
 #endif

@@ -59,9 +59,9 @@ void City_Read_FILE(FILE *position, CityMap c, int X_max, int Y_max, Cluster cl)
         /* Garante que não há cidades duplicadas (calloc inicializou city_number a 0) */
         if(c->list[num - 1].city_number != 0) exit(0);
 
-        c->list[i].city_number = num;
-        c->list[i].x = x;
-        c->list[i].y = y;
-        c->list[i].cluster_root = Cluster_GetRoot(cl, num - 1);
+        c->list[num - 1].city_number = num;
+        c->list[num - 1].x = x;
+        c->list[num - 1].y = y;
+        c->list[num - 1].cluster_root = Cluster_GetRoot(cl, num - 1);
     }
 }

@@ -32,8 +32,8 @@
  *  Valor que retorna:
  *    Nada.
  */
-void QuestsMan(FILE *results, FILE *quests, Cluster clusters, CityMap Cities, Connect ligs, int *memo4, double **memo6){
-    int h, quest = 0, arestas = 0, Source = 0;
+void QuestsMan(FILE *results, FILE *quests, Cluster clusters, CityMap Cities, Connect ligs, int *memo4){
+    int h, quest = 0, arestas = 0;
     int cities = City_Total(Cities);
     while ((fscanf(quests, " Task%d", &quest) == 1)){
         switch (quest){
@@ -53,9 +53,9 @@ void QuestsMan(FILE *results, FILE *quests, Cluster clusters, CityMap Cities, Co
                 arestas = Task5(Cities, clusters, ligs, results);
                 break;
             case 6:
-                if((fscanf(quests, " %d", &Source) == 1) && arestas > 0 && Source >= 1 && Source <= cities)
-                    Task6(Source, ligs, Cities, clusters, arestas, memo6, results);
-                else fprintf(results, "Task6 %d -2\n\n", Source);
+                
+                Task6(quests, results, ligs, Cities, clusters, cities, arestas);
+                
                 break;
         }
          while((h = fgetc(quests)) != '\n' && h != EOF);
