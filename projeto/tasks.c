@@ -34,11 +34,7 @@
  *  Valor que retorna:
  *    Nada.
  */
-void Task1(Cluster clusters, FILE *results){
-
-    fprintf(results, "Task1 %d\n\n", Cluster_Total(clusters));
-    return; 
-}
+void Task1(Cluster clusters, FILE *results){fprintf(results, "Task1 %d\n\n", Cluster_Total(clusters));}
 
 
 /*
@@ -335,7 +331,7 @@ int Task5(CityMap Cities, Cluster clusters, Connect ligs,  FILE *results){
 
 /*
  *  Função:
- *    Task5
+ *    Task6
  *
  *  Descrição:
  *    Dado o output da Task5 e uma cidade inicial calcula o ciclo

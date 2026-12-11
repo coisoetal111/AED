@@ -4,14 +4,60 @@
 #include "Ciclo.h"
 
 
-//calcula a distância entre duas cidades
+/*
+ *  Função:
+ *    dist
+ *
+ *  Descrição:
+ *    Calcula a distância euclidiana entre duas cidades.
+ *    Usa long long nas diferenças para evitar overflow
+ *    ao elevar ao quadrado.
+ *
+ *  Argumentos:
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
+ *
+ *    Índices (posição no CityMap, ou seja, número da cidade - 1)
+ *    das duas cidades:
+ *    int idx_a, int idx_b
+ *
+ *  Valor que retorna:
+ *    Double com a distância entre as duas cidades.
+ */
 double dist(CityMap Cities, int idx_a, int idx_b){
     long long dx = (long long)City_Getx(Cities, idx_a) - City_Getx(Cities, idx_b);
     long long dy = (long long)City_Gety(Cities, idx_a) - City_Gety(Cities, idx_b);
     return sqrt((double)(dx * dx + dy * dy));
 }
 
-//atualiza um array com os valores guardados noutro array
+/*
+ *  Função:
+ *    UpdateBestPath
+ *
+ *  Descrição:
+ *    Copia o caminho que está a ser construído (inOutA e distancesA)
+ *    para o array do melhor caminho encontrado até agora (inOut e distances).
+ *    Só copia as primeiras "iteration" posições.
+ *
+ *  Argumentos:
+ *    Array de pares (cidade de partida, cidade de chegada) do melhor caminho:
+ *    int **inOut
+ *
+ *    Array com as distâncias de cada troço do melhor caminho:
+ *    double *distances
+ *
+ *    Array de pares do caminho atual (origem da cópia):
+ *    int **inOutA
+ *
+ *    Array com as distâncias do caminho atual (origem da cópia):
+ *    double *distancesA
+ *
+ *    Número de troços a copiar:
+ *    int iteration
+ *
+ *  Valor que retorna:
+ *    Nada.
+ */
 void UpdateBestPath(int **inOut, double *distances, int **inOutA, double *distancesA, int iteration) {
   for(int i = 0; i < iteration; i++){
     inOut[i][0] = inOutA[i][0];
@@ -21,13 +67,65 @@ void UpdateBestPath(int **inOut, double *distances, int **inOutA, double *distan
 }
 
 /*
-* VERSÃO MODIFICADA DOS CAMINHOS DE HAMILTON
-*
-*   Percorre todas as possibilidades de caminho, e volta ao Source
-*   Calcula as distâncias entre as cidades percorridas e guarda-as.
-*   Implentado com uma bitmask e pruning se o caminho passar da melhor distância
-*
-*/
+ *  Função:
+ *    Hamilton
+ *
+ *  Descrição:
+ *    Versão modificada dos caminhos de Hamilton. Percorre recursivamente
+ *    todas as ordens e sentidos possíveis de atravessar as arestas da MST
+ *    e volta à cidade inicial, guardando o ciclo de menor distância.
+ *    Corta ramos que já excedem a melhor distância (bestD) e, quando
+ *    existe bitmask, ramos que já foram atingidos com menor distância
+ *    no mesmo estado (mask, idx). O funcionamento da bitmask está
+ *    explicado no comentário dentro da função.
+ *
+ *  Argumentos:
+ *    Número de arestas que ainda faltam percorrer:
+ *    int arestas
+ *
+ *    Struct Connect que guarda as ligações (arestas da MST):
+ *    Connect ligs
+ *
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
+ *
+ *    Cidade onde nos encontramos neste momento:
+ *    int Source
+ *
+ *    Cidade inicial, onde o ciclo tem de terminar:
+ *    int primeSource
+ *
+ *    Apontador para a melhor distância encontrada até agora:
+ *    double *bestD
+ *
+ *    Distância percorrida até ao momento:
+ *    double distance
+ *
+ *    Arrays do melhor caminho (pares de cidades e distâncias):
+ *    int **inOut, double *distances
+ *
+ *    Arrays do caminho atual em construção:
+ *    int **inOutA, double *distancesA
+ *
+ *    Posição atual nos arrays de caminho:
+ *    int iteration
+ *
+ *    Bitmask das arestas já percorridas:
+ *    int mask
+ *
+ *    Ponta da aresta em que estamos (2*k = city_in, 2*k+1 = city_out):
+ *    int idx
+ *
+ *    Número máximo de valores do idx (2*arestas + 1):
+ *    int larg
+ *
+ *    Array com as menores distâncias já vistas para cada (mask, idx),
+ *    ou NULL se a bitmask não for usada:
+ *    double *nononoyoualreadyexist
+ *
+ *  Valor que retorna:
+ *    1 se encontrou um caminho melhor que o anterior, 0 caso contrário.
+ */
 int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSource, double *bestD, double distance, int **inOut, double* distances, int **inOutA, double* distancesA, int iteration, int mask, int idx, int larg, double *nononoyoualreadyexist){
     double distA;
     if(distance >= *bestD) return 0; //Pruning, se a distância já for maior que a melhor
@@ -35,7 +133,7 @@ int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSou
     /*
     *  PARTE CRUCIAL
     *  
-    *  De modo a conseguir passar nos testes de performance temporal tivemos a necessidade de implementar
+    *  De modo a conseguir passar nos testes de performance temporal tivemos a necessidade de implemntar
     * uma bitmask de modo a poder cortar ainda mais caminhos do que já cortavamos com simplesmente o bestD.
     * 
     * A int mask funciona como uma serie de interreptores, cada bit representa uma aresta da mst.
@@ -65,8 +163,6 @@ int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSou
     * 
     * Fica aqui, deste modo, registado o nosso pedido de desculpas formal por usar algoritmos fora do que o professor lecionou
     * (apesar de nunca ter sido proíbido fica sempre aquele sentimento de culpa)
-    * Ass. Diogo Pinto || Ass. Rodrigo Torres (P.S. O meu colega forçou me a assinar isto tenho medo deste codigo professor (eu nao fiz a task6) livreme disto no meu teste!! >_<)
-    * ☆*: .｡. o(≧▽≦)o .｡.:*☆
     * 
     */
     if(nononoyoualreadyexist != NULL){//verificar se é NULL pois só se usa bitmask para arestas<18
@@ -154,7 +250,43 @@ int Hamilton(int arestas, Connect ligs, CityMap Cities, int Source, int primeSou
 }
 
 
-//Calcula um ciclo "bom" apenas por ir atrás da cidade mais próxima
+/*
+ *  Função:
+ *    GreedyPath
+ *
+ *  Descrição:
+ *    Calcula um ciclo "bom" (não necessariamente ótimo) que passa por todas
+ *    as arestas da MST. Em cada passo vai para a ponta mais próxima de uma
+ *    aresta ainda não percorrida, atravessa-a e repete a partir da outra ponta.
+ *    Quando já não há arestas por percorrer volta à cidade inicial.
+ *    O resultado serve de limite superior inicial (bestD) para o Hamilton.
+ *    No fim marca o fim do array com -1 e repõe as flags "seen" a 0.
+ *
+ *  Argumentos:
+ *    Struct Connect que guarda as ligações:
+ *    Connect ligs
+ *
+ *    Cidade onde nos encontramos:
+ *    int Source
+ *
+ *    Cidade inicial:
+ *    int primeSource
+ *
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
+ *
+ *    Distância acumulada até ao momento:
+ *    double distance
+ *
+ *    Arrays onde se guarda o caminho (pares de cidades e distâncias):
+ *    int **inOut, double *distances
+ *
+ *    Posição atual nos arrays:
+ *    int iteration
+ *
+ *  Valor que retorna:
+ *    Double com a distância total do ciclo calculado.
+ */
 double GreedyPath(Connect ligs, int Source, int primeSource, CityMap Cities, double distance, int **inOut, double* distances, int iteration) {
     int total_ligs = Connect_Total(ligs);
     int all_seen = 1;

@@ -3,6 +3,29 @@
 #include <math.h>
 #include "mst.h"
 
+/*
+ *  Função:
+ *    dist2
+ *
+ *  Descrição:
+ *    Calcula o quadrado da distância entre duas cidades, para evitar
+ *    raízes quadradas e erros de vírgula flutuante nas comparações.
+ *    Se as duas cidades pertencerem ao mesmo cluster devolve 0, tratando
+ *    cada cluster como um único ponto para a MST.
+ *
+ *  Argumentos:
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
+ *
+ *    Posições das duas cidades:
+ *    int idx_a, int idx_b
+ *
+ *    Cluster que guarda as raízes de cada cidade:
+ *    Cluster clusters
+ *
+ *  Valor que retorna:
+ *    Long long com a distância ao quadrado, ou 0 se estiverem no mesmo cluster.
+ */
 long long dist2(CityMap Cities, int idx_a, int idx_b, Cluster clusters){
   int num_a = City_GetNumber(Cities, idx_a);
   int num_b = City_GetNumber(Cities, idx_b);
@@ -13,7 +36,31 @@ long long dist2(CityMap Cities, int idx_a, int idx_b, Cluster clusters){
   return dx * dx + dy * dy;
 }
 
-// Prim sobre as cidades: p[i] = pai de i, w[i] = distância² ao pai.
+/*
+ *  Função:
+ *    prim
+ *
+ *  Descrição:
+ *    Algoritmo de Prim sobre todas as cidades, começando na cidade de
+ *    posição 0. Como a distância entre cidades do mesmo cluster é 0, a
+ *    árvore resultante liga os clusters entre si com custo mínimo.
+ *
+ *  Argumentos:
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
+ *
+ *    Cluster que guarda as raízes de cada cidade:
+ *    Cluster clusters
+ *
+ *    Array onde se guarda o pai de cada cidade na árvore (-1 se não tiver):
+ *    int p[]
+ *
+ *    Array onde se guarda a distância ao quadrado de cada cidade ao seu pai:
+ *    long long w[]
+ *
+ *  Valor que retorna:
+ *    Nada.
+ */
 void prim(CityMap Cities, Cluster clusters, int p[], long long w[]){
   int cities = City_Total(Cities);
   char *naArvore = calloc(cities, 1);
@@ -46,6 +93,29 @@ void prim(CityMap Cities, Cluster clusters, int p[], long long w[]){
   free(naArvore);
 }
 
+/*
+ *  Função:
+ *    BuildMST
+ *
+ *  Descrição:
+ *    Garante que a árvore mínima que liga os clusters está guardada
+ *    no TAD Connect. Se ainda não foi calculada, corre o Prim e guarda
+ *    apenas as arestas que unem cidades de clusters diferentes, com
+ *    city_in < city_out, e ordena-as. Se já existir, reaproveita-a.
+ *
+ *  Argumentos:
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
+ *
+ *    Cluster que guarda as raízes de cada cidade:
+ *    Cluster clusters
+ *
+ *    Struct Connect onde se guardam as ligações:
+ *    Connect ligs
+ *
+ *  Valor que retorna:
+ *    Inteiro com o número de arestas da árvore.
+ */
 int BuildMST(CityMap Cities, Cluster clusters, Connect ligs){
   int m = Connect_Total(ligs);
 
