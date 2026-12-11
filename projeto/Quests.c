@@ -16,7 +16,7 @@
  *    FILE* quests
  *
  * 
- *    Array de inteiros de raizes das respetivas cidades
+ *    Cluster que guarda as raízes de cada cidade:
  *    Cluster clusters
  *    
  *    CityMap que guarda as cidades:

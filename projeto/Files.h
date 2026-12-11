@@ -1,11 +1,3 @@
-/******************************************************************************
- * Nome:
- *   Files.h
- *
- * Descrição:
- *   Header file para a função de processamento de ficheiros 
- *
- ******************************************************************************/
 #ifndef FILES_H
 #define FILES_H
 #include <stdio.h>

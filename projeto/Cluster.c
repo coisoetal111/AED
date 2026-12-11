@@ -1,19 +1,19 @@
 #include <stdlib.h>
 #include "Cluster.h"
 
+/* Struct do que constitui uma cidade ordenada (faz mais sentido após analisar o codigo) */
 struct SortedCity{
     int city_number;
     int cluster_root;
 };
 
+/* O contentor opaco que guarda o bloco contíguo de structs SortedCity e o que constitui um cluster*/
 struct ClusterSet{
     int *roots;
     struct SortedCity *sorted;
-    int cities; //
+    int cities; 
     int total; //nº de clusters que ha
 };
-
-/* --- Funções auxiliares internas (ocultas com static) --- */
 
 /*
  *  Função:
@@ -206,7 +206,6 @@ int ClusterMan(int cities, const struct SortedCity *SortedCities, int operations
     return cluster_counter;
 }
 
-/* --- Interface Pública do TAD --- */
 /*
  *  Função:
  *    Create_Clusters
@@ -292,6 +291,25 @@ void Cluster_Build(Cluster cl, FILE *map, int operations){
 }
 
 /*
+ *  Função:
+ *    Cluster_GetRoot, Cluster_GetSortedCityNumber, Cluster_GetSortedClusterRoot
+ *
+ *  Descrição:
+ *    Getters da TAD Cluster. Devolvem, respetivamente,  a raiz do cluster da cidade na posição idx
+ *    (número da cidade - 1), o número da cidade para a posição idx do array ordenado por cluster e a
+ *    raiz do seu cluster para a posição idx do array ordenado por cluster também.
+ *
+ *  Argumentos:
+ *    Cluster cl, int idx
+ *
+ *  Valor que retorna:
+ *    Inteiro com o valor pedido.
+ */
+int Cluster_GetRoot(Cluster cl, int idx){ return cl->roots[idx]; }
+int Cluster_GetSortedCityNumber(Cluster cl, int idx){ return cl->sorted[idx].city_number; }
+int Cluster_GetSortedClusterRoot(Cluster cl, int idx){ return cl->sorted[idx].cluster_root; }
+
+/*
  *  Funções:
  *    Cluster_Total, Cluster_TotalCities
  *
@@ -307,36 +325,3 @@ void Cluster_Build(Cluster cl, FILE *map, int operations){
  */
 int Cluster_Total(Cluster cl){ return cl->total; }
 int Cluster_TotalCities(Cluster cl){ return cl->cities; }
-
-/*
- *  Função:
- *    Cluster_GetRoot
- *
- *  Descrição:
- *    Devolve a raiz do cluster da cidade na posição idx
- *    (número da cidade - 1).
- *
- *  Argumentos:
- *    Cluster cl, int idx
- *
- *  Valor que retorna:
- *    Inteiro com a raiz do cluster.
- */
-int Cluster_GetRoot(Cluster cl, int idx){ return cl->roots[idx]; }
-
-/*
- *  Funções:
- *    Cluster_GetSortedCityNumber, Cluster_GetSortedClusterRoot
- *
- *  Descrição:
- *    Devolvem, para a posição idx do array ordenado por cluster,
- *    o número da cidade e o identificador do seu cluster, respetivamente.
- *
- *  Argumentos:
- *    Cluster cl, int idx
- *
- *  Valor que retorna:
- *    Inteiro com o valor pedido.
- */
-int Cluster_GetSortedCityNumber(Cluster cl, int idx){ return cl->sorted[idx].city_number; }
-int Cluster_GetSortedClusterRoot(Cluster cl, int idx){ return cl->sorted[idx].cluster_root; }

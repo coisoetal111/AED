@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include "City.h"
 
-/* A tua struct original, intacta */
+/* Struct do que constitui uma cidade */
 struct City{
     int x;
     int y;
@@ -90,6 +90,7 @@ int City_Getx(CityMap c, int idx){ return c->list[idx].x; }
 int City_Gety(CityMap c, int idx){ return c->list[idx].y; }
 int City_GetNumber(CityMap c, int idx){ return c->list[idx].city_number; }
 int City_GetCluster_root(CityMap c, int idx){ return c->list[idx].cluster_root; }
+
 /*
  *  Função:
  *    City_Total
@@ -134,10 +135,6 @@ int City_Total(CityMap c){ return c->total; }
  *    Nada.
  */
 void City_Read_FILE(FILE *position, CityMap c, int X_max, int Y_max, Cluster cl){
-    /*
-     *por segurança int cities do main não argumento pq teoricamente para 
-     *a TAD é preciso que ela propria saiba o seu tamanho
-     */
     int cities = c->total;
     int num, x, y;
 
@@ -145,7 +142,7 @@ void City_Read_FILE(FILE *position, CityMap c, int X_max, int Y_max, Cluster cl)
         if(fscanf(position, "%d %d %d", &num, &x, &y) != 3) exit(0);
         if(num < 1 || num > cities || x <= 0 || x > X_max || y <= 0 || y > Y_max) exit(0);
 
-        /* Garante que não há cidades duplicadas (calloc inicializou city_number a 0) */
+        /* Garante que não há cidades duplicadas*/
         if(c->list[num - 1].city_number != 0) exit(0);
 
         c->list[num - 1].city_number = num;

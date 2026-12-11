@@ -18,14 +18,18 @@ int main(int argc, char **argv){
     int cities = 0;
 
     /*
-     *  Primeiro passo: 
+     * Primeiro passo: 
+     *  Checkar se os argumentos inseridos são validos (.quests, .map, .position (nesta ordem)) e abrir-los
+     *  e criar o ficheiro .results 
      */
     
     FileMan(argc, argv, &map, &quests, &position, filenameResult);
     if(map == NULL || position == NULL || quests == NULL) exit(0); 
     
     /*
-     *  Segundo passo: 
+     * Segundo passo:
+     *  Tratamento de dados dos ficheiros map e position e inicialização das structs inserindo os valores pertendidos
+     *  em clusters e Cities. Criação de um array de memoria memo4 para a task4.  
      */
     //contagem do número de cidades
     int operations;
@@ -51,10 +55,19 @@ int main(int argc, char **argv){
 
     Connect ligs = Create_Connections(cities);
 
+    /*
+     * Terceiro passo:
+     *  Abertura do ficheiro de resultados (.results) e
+     *  iniciar a leitura do .quests para desempenhar as tasks pertendidas
+     */
     results = fopen(filenameResult, "w");
     if(results == NULL) exit(0);
     QuestsMan(results, quests, clusters, Cities, ligs, memo4);
 
+    /*
+     * Ultimo passo: 
+     *  Limpeza, destruição e fechamento das structs, arrays e ficheiros 
+     */
     fclose(map);
     fclose(quests);
     fclose(position);

@@ -1,14 +1,3 @@
-/******************************************************************************
- *
- * NOME:
- *   tasks.c
- *
- * DESCRIÇÃO:
- *   Implementação do codigo principal para o projeto.
- *   Inclui as 6 tasks pedidas para o projeto cumprindo
- *   os requesitos dados pelo guião do projeto.
- *
- ******************************************************************************/
 #include <stdlib.h>
 #include <math.h> 
 #include <float.h>
@@ -25,8 +14,10 @@
  *    no ficheiro .results.
  *
  *  Argumentos:
- *    Inteiro com o numero de clusters existentes:
- *    int cluster_counter
+ *    Cluster que guarda as raízes de cada cidade:
+ *    Cluster clusters
+ *
+ *    Serve para obter o numero de clusters.
  *
  *    Tipo File que guarda o ficheiro .results:
  *    FILE* results
@@ -34,7 +25,7 @@
  *  Valor que retorna:
  *    Nada.
  */
-void Task1(Cluster clusters, FILE *results){fprintf(results, "Task1 %d\n\n", Cluster_Total(clusters));}
+void Task1(Cluster clusters, FILE *results){ fprintf(results, "Task1 %d\n\n", Cluster_Total(clusters)); }
 
 
 /*
@@ -45,14 +36,10 @@ void Task1(Cluster clusters, FILE *results){fprintf(results, "Task1 %d\n\n", Clu
  *    Imprime as cidades pertencentes a cada cluster
  *    no ficheiro .results.
  *  Argumentos:
- *    Struct SortedCity que guarda as cidades ordenadas por cluster:
- *    SortedCity *SortedCities
+ *    Cluster que guarda as raízes de cada cidade:
+ *    Cluster clusters
  *
- *    Inteiro com o numero de clusters existentes:
- *    int cluster_counter
- *
- *    Inteiro com o numero de cidades:
- *    int cities
+ *    Serve para obter oo numero de clusters e de cidades
  *
  *    Tipo File que guarda o ficheiro .results:
  *    FILE* results
@@ -60,7 +47,6 @@ void Task1(Cluster clusters, FILE *results){fprintf(results, "Task1 %d\n\n", Clu
  *  Valor que retorna:
  *    Nada.
  */
-
 void Task2(Cluster clusters, FILE *results){
     int cluster_counter = Cluster_Total(clusters);
     int cities = Cluster_TotalCities(clusters);
@@ -100,17 +86,14 @@ void Task2(Cluster clusters, FILE *results){
  *    CityMap que guarda as cidades:
  *    CityMap Cities
  *
- *    Inteiro com o numero de cidades:
- *    int cities
- *    
- *    Array de inteiros de raizes das respetivas cidades
- *    int *clusters
+ *    Serve para dar varias valores necessários para a task
  *
+ *    Cluster que guarda as raízes de cada cidade:
+ *    Cluster clusters
+ *
+ *    Serve para dar varias valores necessários para a task
  *    Tipo File que guarda o ficheiro .results:
  *    FILE* results
- * 
- *    Inteiro com o numero de clusters existentes:
- *    int cluster_counter
  *
  *  Valor que retorna:
  *    Nada.
@@ -164,50 +147,24 @@ void Task3(FILE *quests, CityMap Cities, Cluster clusters, FILE *results){
  *    Tipo File que guarda o ficheiro .quests:
  *    FILE *quests
  *    
- *    Pointer para City:
- *    City *Cities
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
  *
- *    Inteiro com o numero de cidades existentes:
- *    int cities
+ *    Serve para dar varias valores necessários para a task
  *
- *    Array de inteiros do tamanho do nºcidades:
- *    int *clusters
+ *    Cluster que guarda as raízes de cada cidade:
+ *    Cluster clusters
  *
- *    Guarda para cada cidade o cluster a que 
- *    pertence.
- *
- *    Tipo File que guarda o ficheiro .results:
- *    FILE* results
- *
- *    Inteiro com o numero de clusters existentes:
- *    int cluster_counter
+ *    Serve para dar varias valores necessários para a task
  *
  *    Array de inteiros do tamanho do nºclusters:
  *    int *memo4
  *
  *    Guarda para cada cluster a cidade mais proxima
  *    deste.
- *  Argumentos:
- *    Tipo File que guarda o ficheiro .quests:
- *    FILE* quests
- * 
- *    CityMap que guarda as cidades:
- *    CityMap Cities
- *
- *    Inteiro com o numero de cidades:
- *    int cities
- *    
- *    Array de inteiros de raizes das respetivas cidades
- *    int *clusters
  *
  *    Tipo File que guarda o ficheiro .results:
  *    FILE* results
- * 
- *    Inteiro com o numero de clusters existentes:
- *    int cluster_counter
- * 
- *    Array para guardar distâncias já calculadas
- *    int *memo4
  *
  *  Valor que retorna:
  *    Nada.
@@ -285,26 +242,26 @@ void Task4(FILE *quests,  CityMap Cities, Cluster clusters, int *memo4, FILE *re
  *    a todos os clusters ficarem ligados. Imprime depois as ligações necessária
  *    e a respetiva distância no ficheiro .results
  *  Argumentos:
- *    Struct City que guarda as cidades:
- *    City *Cities
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
  *
- *    Inteiro com o numero de cidades:
- *    int cities
- *    
- *    Array de inteiros de raizes das respetivas cidades
- *    int *clusters
- * 
- *    Inteiro com o numero de clusters existentes:
- *    int cluster_counter
+ *    Serve para dar varias valores necessários para a task
+ *
+ *    Cluster que guarda as raízes de cada cidade:
+ *    Cluster clusters
+ *
+ *    Serve para dar varias valores necessários para a task
+ *
+ *    Struct Connect que guarda as ligações:
+ *    Connect ligs
+ *
+ *    Serve para dar varias valores necessários para a task
  *
  *    Tipo File que guarda o ficheiro .results:
  *    FILE* results
  * 
- *    Struct Connect que guarda as ligações:
- *    Connect *ligs
  *  Valor que retorna:
- *    Inteiro que guarda as ligações necessárias para criar a árvore
- *    int m
+ *    Inteiro com o número de arestas da árvore.
  */
 int Task5(CityMap Cities, Cluster clusters, Connect ligs,  FILE *results){
     if(Cluster_Total(clusters) == 1){
@@ -339,28 +296,35 @@ int Task5(CityMap Cities, Cluster clusters, Connect ligs,  FILE *results){
  *    ás ligações da Task5 necessária. Imprime depois as ligações
  *    e a respetiva distância no ficheiro .results
  *  Argumentos:
+ *    Tipo File que guarda o ficheiro .quests:
+ *    FILE* quests
+ *
  *    Tipo File que guarda o ficheiro .results:
  *    FILE* results
- * 
- *    Inteiro que guarda a cidade inicial
- *    int Source
- * 
- *    Struct Connect que guarda as ligações:
- *    Connect *ligs
- * 
- *    Struct City que guarda as cidades:
- *    City *Cities
  *
- *    Inteiro com o numero de cidades:
- *    int cities
+ *    CityMap que guarda as cidades:
+ *    CityMap Cities
+ *
+ *    Serve para dar varias valores necessários para a task
+ *
+ *    Cluster que guarda as raízes de cada cidade:
+ *    Cluster clusters
+ *
+ *    Serve para dar varias valores necessários para a task
+ *
+ *    Struct Connect que guarda as ligações:
+ *    Connect ligs
+ *
+ *    Serve para dar varias valores necessários para a task
  *    
  *    Inteiro que guarda o número de ligações a serem feitas
  *    int arestas
  *  Valor que retorna:
  *    Nada
  */
-void Task6(FILE *quests, FILE *results, Connect ligs, CityMap Cities, Cluster clusters,int cities, int arestas){
+void Task6(FILE *quests, FILE *results, Connect ligs, CityMap Cities, Cluster clusters, int arestas){
     int Source = 0;
+    int cities = City_Total(Cities);
     if(fscanf(quests, " %d", &Source) != 1 || Source < 1 || Source > cities){
         fprintf(results, "Task6 %d -2\n\n", Source);
         return;

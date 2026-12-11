@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include "Connect.h"
 
+/* Struct do que constitui uma ligação */
 struct Connect{
     double distance;
     int City_in;
@@ -8,6 +9,7 @@ struct Connect{
     int seen;
 };
 
+/* O contentor opaco que guarda o bloco contíguo de structs Connect e mais a capacidade de ligações (max edges) */
 struct Connections{
     struct Connect *list;
     int total; //no fim é o numero de ligações efetivamente adicionadas nºcluster-1 tamanho max sempre

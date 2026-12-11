@@ -1,11 +1,3 @@
-/******************************************************************************
- * Nome:
- *   Files.c
- *
- * Descrição:
- *   Implementação da função de processamento de ficheiros 
- *
- ******************************************************************************/
 #include <stdlib.h>
 #include <string.h>
 #include "Files.h"
